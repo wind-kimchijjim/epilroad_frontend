@@ -15,19 +15,34 @@ const initTmap = () => {
   })
 }
 </script>
+
 <template>
   <div class="flex h-screen">
-    <!-- 왼쪽: 검색 + 결과 -->
-    <div class="w-1/3 p-4 overflow-y-auto border-r">
-      <input
-        v-model="keyword"
-        @keyup.enter="searchPlace"
-        class="w-full p-2 border rounded mb-2"
-        placeholder="장소를 입력하세요"
-      />
-      <button @click="searchPlace" class="w-full p-2 bg-green-500 text-white rounded">검색</button>
+    <!-- 📌 좌측 고정 네비게이션 바 -->
+    <div class="w-16 bg-black text-white flex flex-col items-center py-4 space-y-6">
+      <button title="홈">🏠홈</button>
+      <button title="저장">💾작품저장</button>
+      <button title="저장">💾촬영지저장</button>
+    </div>
+    <!-- 🔍 검색 + 결과 리스트 -->
+    <div class="w-1/5 p-4 overflow-y-auto border-r">
+      <!-- 🔍 검색창 + 버튼 (가로 정렬) -->
+      <div class="flex space-x-2 mb-2">
+        <input
+          v-model="keyword"
+          @keyup.enter="searchPlace"
+          class="flex-1 p-2 border rounded"
+          placeholder="장소를 입력하세요"
+        />
+        <button @click="searchPlace" class="p-2 bg-burgundy text-white rounded">검색</button>
+      </div>
       <ul class="mt-4 space-y-2">
-        <li v-for="(place, index) in places" :key="index" class="border p-2 rounded">
+        <li
+          v-for="(place, index) in places"
+          :key="index"
+          class="border p-2 rounded cursor-pointer hover:bg-gray-100"
+          @click="moveToPlace(place)"
+        >
           <strong>{{ place.name }}</strong
           ><br />
           {{ place.address }}
@@ -35,7 +50,7 @@ const initTmap = () => {
       </ul>
     </div>
 
-    <!-- 오른쪽: 지도 -->
-    <div ref="mapContainer" id="map" class="w-2/3"></div>
+    <!-- 🗺️ 지도 -->
+    <div ref="mapContainer" id="map" class="flex-1"></div>
   </div>
 </template>
