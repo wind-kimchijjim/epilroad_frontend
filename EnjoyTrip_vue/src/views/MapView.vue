@@ -1,34 +1,41 @@
 <script setup>
-/* global kakao */
+/* global Tmapv2 */
 import { onMounted, ref } from 'vue'
+
 const mapContainer = ref(null)
-const map = ref(null)
 
 onMounted(() => {
-  if (kakao && kakao.maps) {
-    kakao.maps.load(() => {
-      const options = {
-        center: new kakao.maps.LatLng(33.450701, 126.570667),
-        level: 3,
-      }
-      map.value = new kakao.maps.Map(mapContainer.value, options)
-
-      // 일반 지도와 스카이뷰로 지도 타입을 전환할 수 있는 지도타입 컨트롤을 생성합니다
-      var mapTypeControl = new kakao.maps.MapTypeControl()
-
-      // 지도에 컨트롤을 추가해야 지도위에 표시됩니다
-      // kakao.maps.ControlPosition은 컨트롤이 표시될 위치를 정의하는데 TOPRIGHT는 오른쪽 위를 의미합니다
-      map.value.addControl(mapTypeControl, kakao.maps.ControlPosition.TOPRIGHT)
-
-      // 지도 확대 축소를 제어할 수 있는  줌 컨트롤을 생성합니다
-      var zoomControl = new kakao.maps.ZoomControl()
-      map.value.addControl(zoomControl, kakao.maps.ControlPosition.RIGHT)
-    })
-  } else {
-    console.error('Kakao 객체가 로드되지 않았습니다')
-  }
+  initTmap()
 })
+
+const initTmap = () => {
+  const map = new Tmapv2.Map(mapContainer.value, {
+    center: new Tmapv2.LatLng(37.5652045, 126.98702028),
+    zoom: 18,
+  })
+}
 </script>
 <template>
-  <div ref="mapContainer" class="w-full h-[calc(100vh-57px)]"></div>
+  <div class="flex h-screen">
+    <!-- 왼쪽: 검색 + 결과 -->
+    <div class="w-1/3 p-4 overflow-y-auto border-r">
+      <input
+        v-model="keyword"
+        @keyup.enter="searchPlace"
+        class="w-full p-2 border rounded mb-2"
+        placeholder="장소를 입력하세요"
+      />
+      <button @click="searchPlace" class="w-full p-2 bg-green-500 text-white rounded">검색</button>
+      <ul class="mt-4 space-y-2">
+        <li v-for="(place, index) in places" :key="index" class="border p-2 rounded">
+          <strong>{{ place.name }}</strong
+          ><br />
+          {{ place.address }}
+        </li>
+      </ul>
+    </div>
+
+    <!-- 오른쪽: 지도 -->
+    <div ref="mapContainer" id="map" class="w-2/3"></div>
+  </div>
 </template>
