@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 
 export default {
-  content: ['./src/**/*.{html,js,vue}'],
+  content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
   theme: {
     name: 'Custom',
     fontFamily: {
@@ -15,6 +15,33 @@ export default {
         '"Segoe UI Symbol"',
         '"Noto Color Emoji"',
       ],
+      spoqa: [
+        'Spoqa Han Sans Neo',
+        '-apple-system',
+        'BlinkMacSystemFont',
+        'system-ui',
+        'Roboto',
+        '"Helvetica Neue"',
+        '"Segoe UI"',
+        '"Apple SD Gothic Neo"',
+        '"Noto Sans KR"',
+        '"Malgun Gothic"',
+        'sans-serif',
+      ],
+      pretendard: [
+        'Pretendard',
+        '-apple-system',
+        'BlinkMacSystemFont',
+        'system-ui',
+        'Roboto',
+        '"Helvetica Neue"',
+        '"Segoe UI"',
+        '"Apple SD Gothic Neo"',
+        '"Noto Sans KR"',
+        '"Malgun Gothic"',
+        'sans-serif',
+      ],
+      playfair: ['Playfair Display', 'serif'],
     },
     extend: {
       fontFamily: {
@@ -40,6 +67,8 @@ export default {
         ],
       },
       colors: {
+        burgundy: '#ac1122',
+        darkBurgundy: '#630304',
         neutral: {
           50: '#f7f7f7',
           100: '#eeeeee',
@@ -134,5 +163,5 @@ export default {
     },
   },
   plugins: [],
-  important: '#webcrumbs',
+  important: true,
 }
