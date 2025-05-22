@@ -56,6 +56,7 @@
 import { RouterLink } from 'vue-router'
 
 const mainMenuItems = [
+  { name: '지도', path: '/map' },
   { name: '작품 검색', path: '/contents' },
   { name: '촬영지', path: '/places' },
   { name: '커뮤니티', path: '/articles' },
