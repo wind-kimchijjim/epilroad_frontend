@@ -39,8 +39,8 @@
 
       <main class="flex-grow p-12 mx-auto lg:w-3/5 md:w-4/5">
         <RecommendContent />
-        <RecommendPlace />
-        <RecommendPost />
+        <!-- <RecommendPlace />
+        <RecommendPost /> -->
       </main>
 
       <footer class="footer bg-black text-white text-sm py-8 mt-12">
