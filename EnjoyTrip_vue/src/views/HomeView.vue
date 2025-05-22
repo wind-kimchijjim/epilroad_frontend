@@ -2,11 +2,11 @@
   <div id="webcrumbs">
     <div class="flex flex-col min-h-screen bg-white font-pretendard">
       <!-- <TheNavigation /> -->
-      <div class="mainrelative h-screen w-full">
+      <div class="relative h-screen w-full">
         <img
           src="@/assets/mainpageImg1.jpg"
           alt="Film studio background"
-          class="absolute top-0 left-0 w-full h-full object-cover brightness-50"
+          class="w-full h-full object-cover brightness-50"
         />
 
         <div
