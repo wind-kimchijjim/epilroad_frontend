@@ -1,5 +1,5 @@
 import axios from 'axios'
-// import { useMemberStore } from '@/stores/members'
+import { userMemberStore } from '@/stores/members'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -19,10 +19,10 @@ const authApi = axios.create({
 
 authApi.interceptors.request.use((config) => {
   console.log('[요청 발신]: ', config.method, config.url, config.data)
-  // const memberStore = useMemberStore()
-  // if (memberStore.tokens?.accessToken) {
-  //   config.headers.Authorization = `Bearer ${memberStore.tokens.accessToken}`
-  // }
+  const memberStore = userMemberStore()
+  if (memberStore.tokens?.accessToken) {
+    config.headers.Authorization = `Bearer ${memberStore.tokens.accessToken}`
+  }
   return config
 })
 
@@ -34,9 +34,17 @@ authApi.interceptors.response.use(
   async (error) => {
     console.log('[오류 수신 1]: ', error)
     // 401 상태 코드 처리
-    if (error.response.status === 401) {
-      // const memberStore = useMemberStore()
-      // 로그아웃 처리
+    if (error.response.status === 401 && error.response.data.message === "TOKEN_ERROR") {
+      console.log("accessToken 만료")
+      const originalRequest = error.config
+      const memberStore = userMemberStore()
+      try {
+        await memberStore.refresh(); // 리프레시 토큰으로 엑세스 토큰 재발급
+        return authApi(originalRequest); // 다시 요청
+      } catch(e) {
+        console.log("리프레시 토큰 만료" + e.message)
+        memberStore.logout(); // 로그아웃 처리
+      }
     }
     return Promise.reject(error)
   },
