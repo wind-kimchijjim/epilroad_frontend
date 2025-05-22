@@ -2,7 +2,7 @@
   <div id="webcrumbs">
     <div class="flex flex-col min-h-screen bg-white font-pretendard">
       <!-- <TheNavigation /> -->
-      <div class="relative h-screen w-full">
+      <div class="mainrelative h-screen w-full">
         <img
           src="@/assets/mainpageImg1.jpg"
           alt="Film studio background"

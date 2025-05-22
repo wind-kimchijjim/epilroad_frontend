@@ -58,7 +58,7 @@ import { RouterLink } from 'vue-router'
 const mainMenuItems = [
   { name: '작품 검색', path: '/contents' },
   { name: '촬영지', path: '/places' },
-  { name: '커뮤니티', path: '/community' },
+  { name: '커뮤니티', path: '/articles' },
 ]
 </script>
 
