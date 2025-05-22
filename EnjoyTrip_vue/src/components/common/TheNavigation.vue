@@ -19,7 +19,7 @@
               v-for="item in mainMenuItems"
               :key="item.path"
               :to="item.path"
-              class="font-notosans text-gray-700 hover:text-darkBurgundy text-2xl font-normal whitespace-nowrap transition-colors duration-200"
+              class="font-notosans text-gray-700 hover:text-darkBurgundy text-xl font-normal whitespace-nowrap transition-colors duration-200"
               active-class="text-darkBurgundy"
             >
               {{ item.name }}
@@ -33,14 +33,14 @@
             <template v-if="!isLoggedIn.value">
               <RouterLink
                 to="/login"
-                class="font-notosans text-gray-700 hover:text-darkBurgundy text-xl font-medium whitespace-nowrap transition-colors duration-200"
+                class="font-notosans text-gray-700 hover:text-darkBurgundy text-xl font-normal whitespace-nowrap transition-colors duration-200"
               >
                 로그인
               </RouterLink>
               <span class="text-gray-300 text-xl">|</span>
               <RouterLink
                 to="/signup"
-                class="font-notosans text-gray-700 hover:text-darkBurgundy text-xl font-medium whitespace-nowrap transition-colors duration-200"
+                class="font-notosans text-gray-700 hover:text-darkBurgundy text-xl font-normal whitespace-nowrap transition-colors duration-200"
               >
                 회원가입
               </RouterLink>
@@ -53,7 +53,7 @@
                 <!-- 사용자 이름 -->
                 <RouterLink
                   to="/mypage"
-                  class="font-notosans text-gray-700 hover:text-darkBurgundy text-lg font-medium"
+                  class="font-notosans text-gray-700 hover:text-darkBurgundy text-lg font-normal"
                 >
                   {{ loginUser.name }} 님
                 </RouterLink>
@@ -61,7 +61,7 @@
                 <!-- 로그아웃 버튼 -->
                 <button
                   @click="logout"
-                  class="text-gray-500 hover:text-darkBurgundy text-sm font-medium transition-colors duration-200"
+                  class="text-gray-500 hover:text-darkBurgundy text-sm font-normal transition-colors duration-200"
                 >
                   로그아웃
                 </button>
@@ -104,7 +104,7 @@ onMounted(() => {
 const mainMenuItems = [
   { name: '지도', path: '/' },
   { name: '촬영지', path: '/places' },
-  {name: '경로', path: '/'},  // 로그인한 사용자만
+  { name: '경로', path: '/' }, // 로그인한 사용자만
   { name: '커뮤니티', path: '/articles' },
 ]
 </script>
