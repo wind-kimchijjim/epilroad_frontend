@@ -30,7 +30,7 @@
         <!-- 오른쪽: 로그인/회원가입 -->
         <div class="nav_right w-1/4 flex justify-end">
           <div class="inline-flex items-center gap-3">
-            <template v-if="!isLoggedIn.value">
+            <template v-if="!isLoggedIn">
               <RouterLink
                 to="/login"
                 class="font-notosans text-gray-700 hover:text-darkBurgundy text-xl font-normal whitespace-nowrap transition-colors duration-200"
@@ -60,7 +60,7 @@
 
                 <!-- 로그아웃 버튼 -->
                 <button
-                  @click="logout"
+                  @click="memberStore.logout"
                   class="text-gray-500 hover:text-darkBurgundy text-sm font-normal transition-colors duration-200"
                 >
                   로그아웃
@@ -79,27 +79,14 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { userMemberStore } from '@/stores/members'
+import { storeToRefs } from 'pinia'
 
 const memberStore = userMemberStore()
+const { isLoggedIn, loginUser } = storeToRefs(memberStore)
 // const isLoggedIn = computed(() => memberStore.isLoggedIn)
 // const loginUser = computed(() => memberStore.loginUser)
-
-const isLoggedIn = ref(false)
-const loginUser = ref({ name: '홍길동' })
-
-const logout = () => {
-  isLoggedIn.value = false
-  loginUser.value = {}
-}
-
-// 테스트: 3초 후 로그인 상태로 변경
-onMounted(() => {
-  isLoggedIn.value = true
-  loginUser.value = { name: '홍길동' }
-})
 
 const mainMenuItems = [
   { name: '지도', path: '/map' },
