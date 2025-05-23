@@ -74,37 +74,54 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'LoginView',
-  data() {
-    return {
-      email: '',
-      password: '',
-      loginError: false,
-      emailError: false,
-      passwordError: false,
+<script setup>
+import { ref } from 'vue'
+import { userMemberStore } from '@/stores/members'
+import { useRouter } from 'vue-router'
+
+const memberStore = userMemberStore()
+const router = useRouter()
+
+const email = ref('')
+const password = ref('')
+const loginError = ref(false)
+const emailError = ref(false)
+const passwordError = ref(false)
+
+const validateEmail = () => {
+  emailError.value = !email.value
+}
+const validatePassword = () => {
+  passwordError.value = !password.value
+}
+const validateForm = () => {
+  validateEmail()
+  validatePassword()
+}
+
+const handleLogin = async () => {
+  validateForm()
+  if (!email.value || !password.value) {
+    return
+  }
+  try {
+    const isLoggedInSuccess = await memberStore.login({
+      email: email.value,
+      password: password.value,
+    })
+
+    if (isLoggedInSuccess) {
+      console.log('로그인 성공')
+      loginError.value = false
+      password.value = ''
+      router.push('/')
+    } else {
+      console.log('로그인 실패')
+      loginError.value = true
     }
-  },
-  methods: {
-    validateEmail() {
-      this.emailError = !this.email
-    },
-    validatePassword() {
-      this.passwordError = !this.password
-    },
-    validateForm() {
-      this.validateEmail()
-      this.validatePassword()
-    },
-    handleLogin() {
-      this.validateForm()
-      if (!this.email || !this.password) {
-        return
-      }
-      this.loginError = true
-      this.password = ''
-    },
-  },
+  } catch (e) {
+    console.log(e)
+    handleLogin()
+  }
 }
 </script>

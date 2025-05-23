@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
-import { authApi } from '@/api/axios'
+import api, { authApi } from '@/api/axios'
 import { jwtDecode } from 'jwt-decode'
 import { useRouter } from 'vue-router'
 const router = useRouter()
@@ -16,23 +16,21 @@ export const userMemberStore = defineStore('member', () => {
 
   const login = async ({ email, password }) => {
     try {
-      const res = await authApi.post({
-        url: '/auth/login',
-        data: {
-          email,
-          password,
-        },
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const res = await api.post('/auth/login', {
+        email,
+        password,
       })
-      _tokens.value = res.data.data
+      console.log('로그인 성공 응답 데이터터', res.data)
+      _tokens.value = res.data
       _isLoggedIn.value = true
-      const decoded = jwtDecode(res.data.data.accessToken)
+      const decoded = jwtDecode(res.data.accessToken)
 
       _loginUser.value = { id: decoded.id, name: decoded.name, email: decoded.email }
+      return true
     } catch (e) {
-      throw 'id 및 password가 일치하지 않습니다.' + e.name
+      // throw 'id 및 password가 일치하지 않습니다.' + e.name
+      console.log('로그인 실패', e)
+      return false
     }
   }
 
