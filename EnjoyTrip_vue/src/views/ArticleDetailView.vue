@@ -21,15 +21,18 @@
 </template>
 
 <script setup>
-import { defineProps } from 'vue'
+import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import api from '@/api/axios'
+const route = useRoute()
+const articleId = route.params.articleId
+const article = ref({})
 
-const props = defineProps({
-  article: {
-    type: Object,
-    required: true,
-  },
+onMounted(async () => {
+  const res = await api.get(`/articles/${articleId}`)
+  console.log('res', res.data.data.article)
+  article.value = res.data.data.article
 })
-
 const formatDate = (dateString) => {
   const date = new Date(dateString)
   return date.toLocaleDateString('ko-KR', {
