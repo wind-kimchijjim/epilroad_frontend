@@ -114,122 +114,140 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'SignUpView',
-  data() {
-    return {
-      email: '',
-      name: '',
-      password: '',
-      passwordConfirm: '',
-      emailError: '',
-      nameError: '',
-      passwordError: '',
-      passwordConfirmError: '',
-      showPassword: false,
-      showPasswordConfirm: false,
+<script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import api from '@/api/axios'
+
+const router = useRouter()
+
+const email = ref('')
+const name = ref('')
+const password = ref('')
+const passwordConfirm = ref('')
+const emailError = ref('')
+const nameError = ref('')
+const passwordError = ref('')
+const passwordConfirmError = ref('')
+const showPassword = ref(false)
+const showPasswordConfirm = ref(false)
+
+const validateEmail = () => {
+  if (!email.value.trim()) {
+    emailError.value = '이메일을 입력해주세요.'
+    return false
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailRegex.test(email.value)) {
+    emailError.value = '이메일 형식이 아닙니다.'
+    return false
+  }
+  emailError.value = ''
+  return true
+}
+
+const checkEmailDuplicate = async () => {
+  if (!validateEmail()) return
+
+  // TODO: 서버에 이메일 중복 확인 요청
+  try {
+    const response = await api.get(`/auth/signup/${email.value}`)
+    const isDuplicate = response.data.data
+    if (isDuplicate) {
+      emailError.value = '중복된 이메일입니다.'
+      return false
+    } else {
+      emailError.value = '사용 가능한 이메일입니다.'
     }
-  },
-  methods: {
-    validateEmail() {
-      if (!this.email.trim()) {
-        this.emailError = '이메일을 입력해주세요.'
-        return false
-      }
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      if (!emailRegex.test(this.email)) {
-        this.emailError = '이메일 형식이 아닙니다.'
-        return false
-      }
-      this.emailError = ''
-      return true
-    },
+    emailError.value = ''
+    return true
+  } catch (error) {
+    emailError.value = '이메일 중복 확인 중 오류가 발생했습니다.'
+    return false
+  }
+}
 
-    async checkEmailDuplicate() {
-      if (!this.validateEmail()) return
+const validateName = () => {
+  if (!name.value.trim()) {
+    nameError.value = '이름을 입력해주세요.'
+    return false
+  }
+  nameError.value = ''
+  return true
+}
 
-      // TODO: 서버에 이메일 중복 확인 요청
-      try {
-        // const response = await axios.post('/api/check-email', { email: this.email })
-        // if (response.data.isDuplicate) {
-        //   this.emailError = '중복된 이메일입니다.'
-        //   return false
-        // }
-        // this.emailError = ''
-        // return true
+const validatePassword = () => {
+  if (!password.value.trim()) {
+    passwordError.value = '비밀번호를 입력해주세요.'
+    return false
+  }
+  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/
+  if (!passwordRegex.test(password.value)) {
+    passwordError.value = '영어 대소문자, 숫자 포함 6글자 이상이어야 합니다.'
+    return false
+  }
+  passwordError.value = ''
+  return true
+}
 
-        // 임시로 중복 체크 시뮬레이션
-        this.emailError = '중복된 이메일입니다.'
-        return false
-      } catch (error) {
-        this.emailError = '이메일 중복 확인 중 오류가 발생했습니다.'
-        return false
-      }
-    },
+const validatePasswordConfirm = () => {
+  if (!passwordConfirm.value.trim()) {
+    passwordConfirmError.value = '비밀번호 확인을 입력해주세요.'
+    return false
+  }
+  if (password.value !== passwordConfirm.value) {
+    passwordConfirmError.value = '비밀번호 확인이 일치하지 않습니다.'
+    return false
+  }
+  passwordConfirmError.value = ''
+  return true
+}
 
-    validateName() {
-      if (!this.name.trim()) {
-        this.nameError = '이름을 입력해주세요.'
-        return false
-      }
-      this.nameError = ''
-      return true
-    },
+const togglePassword = (field) => {
+  if (field === 'password') {
+    showPassword.value = !showPassword.value
+  } else {
+    showPasswordConfirm.value = !showPasswordConfirm.value
+  }
+}
 
-    validatePassword() {
-      if (!this.password.trim()) {
-        this.passwordError = '비밀번호를 입력해주세요.'
-        return false
-      }
-      const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/
-      if (!passwordRegex.test(this.password)) {
-        this.passwordError = '영어 대소문자, 숫자 포함 6글자 이상이어야 합니다.'
-        return false
-      }
-      this.passwordError = ''
-      return true
-    },
+const handleSignUp = async () => {
+  // 모든 필드 유효성 검사
+  const isEmailValid = validateEmail()
+  const isNameValid = validateName()
+  const isPasswordValid = validatePassword()
+  const isPasswordConfirmValid = validatePasswordConfirm()
 
-    validatePasswordConfirm() {
-      if (!this.passwordConfirm.trim()) {
-        this.passwordConfirmError = '비밀번호 확인을 입력해주세요.'
-        return false
-      }
-      if (this.password !== this.passwordConfirm) {
-        this.passwordConfirmError = '비밀번호 확인이 일치하지 않습니다.'
-        return false
-      }
-      this.passwordConfirmError = ''
-      return true
-    },
+  if (!isEmailValid || !isNameValid || !isPasswordValid || !isPasswordConfirmValid) {
+    return
+  }
 
-    togglePassword(field) {
-      if (field === 'password') {
-        this.showPassword = !this.showPassword
-      } else {
-        this.showPasswordConfirm = !this.showPasswordConfirm
-      }
-    },
+  try {
+    const response = await api.post('/auth/signup', {
+      email: email.value,
+      name: name.value,
+      password: password.value,
+      status: true,
+      role: 'USER',
+    })
 
-    handleSignUp() {
-      // 모든 필드 유효성 검사
-      const isEmailValid = this.validateEmail()
-      const isNameValid = this.validateName()
-      const isPasswordValid = this.validatePassword()
-      const isPasswordConfirmValid = this.validatePasswordConfirm()
-
-      if (!isEmailValid || !isNameValid || !isPasswordValid || !isPasswordConfirmValid) {
-        return
-      }
-
-      // TODO: 회원가입 API 호출
-      console.log('회원가입 시도', {
-        email: this.email,
-        name: this.name,
-        password: this.password,
-      })
-    },
-  },
+    if (response.status === 201) {
+      console.log('회원가입 응답', response)
+      alert('회원가입 성공')
+      router.push('/login')
+    } else {
+      console.log('회원가입 실패', response)
+      alert('회원가입 실패')
+    }
+  } catch (error) {
+    // TODO: 회원가입 API 호출
+    console.log('회원가입 시도', {
+      email: email.value,
+      name: name.value,
+      rawPassword: password.value,
+    })
+    console.log('회원가입 실패', error)
+    alert('회원가입 실패')
+  }
 }
 </script>
