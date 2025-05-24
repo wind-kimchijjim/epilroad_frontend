@@ -25,22 +25,15 @@
       <div class="mb-4">
         <label class="block text-gray-700 mb-2">평점</label>
         <div class="flex items-center gap-2">
-          <div class="flex items-center">
-            <button
-              v-for="star in 5"
-              :key="star"
-              @click="form.rating = star"
-              @mouseover="hoverRating = star"
-              @mouseleave="hoverRating = 0"
-              class="text-2xl focus:outline-none"
-            >
-              <i
-                class="fas fa-star"
-                :class="(hoverRating || form.rating) >= star ? 'text-yellow-400' : 'text-gray-300'"
-              ></i>
-            </button>
-          </div>
-          <span class="text-gray-600 ml-2">{{ form.rating || 0 }} / 5</span>
+          <input
+            type="number"
+            v-model="form.rating"
+            min="0"
+            max="5"
+            step="1"
+            class="border rounded px-3 py-2 w-24"
+          />
+          <span class="text-gray-600">/ 5</span>
         </div>
       </div>
 
@@ -48,7 +41,9 @@
       <div class="flex justify-end">
         <button
           type="submit"
-          class="bg-darkBurgundy text-white px-6 py-2 rounded hover:bg-burgundy-700 transition-colors"
+          :disabled="!isFormValid"
+          class="bg-darkBurgundy text-white px-6 py-2 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          :class="{ 'hover:bg-burgundy-700': isFormValid }"
         >
           작성 완료
         </button>
@@ -58,7 +53,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, computed } from 'vue'
 import TitleInput from '@/components/article/TitleInput.vue'
 import ContentEditor from '@/components/article/ContentEditor.vue'
 import ImageUploader from '@/components/article/ImageUploader.vue'
@@ -78,13 +73,16 @@ const form = reactive({
   rating: 0,
 })
 
-const hoverRating = ref(0)
+// 폼 유효성 검사
+const isFormValid = computed(() => {
+  return form.title.trim() !== '' && form.content.trim() !== ''
+})
 
 const articleInfo = () => {
   const formData = new FormData()
   const article = {
-    title: form.title,
-    content: form.content,
+    title: form.title.trim(),
+    content: form.content.trim(),
     mediaId: form.selectedDrama?.id,
     attractionId: form.locations?.id || null,
     rating: form.rating,
@@ -100,16 +98,21 @@ const articleInfo = () => {
 }
 
 const submitPost = async () => {
+  if (!isFormValid.value) {
+    alert('제목과 내용을 입력해주세요.')
+    return
+  }
+
   try {
     const formData = articleInfo()
-    const res = await authApi.post('/articles', formData, {
-      // headers: {
-      //   'Content-Type': 'multipart/form-data',
-      // },
-    })
-    if (res.status === 200) {
-      router.push({ name: 'ArticleDetail', params: { articleId: res.data.data.article.id } })
+    const res = await authApi.post('/articles', formData)
+
+    if (res.status === 201) {
       console.log('게시물 생성 성공:', res)
+      // 게시글 상세 페이지로 이동
+      router.push({
+        name: 'ArticleList'
+      })
     }
   } catch (error) {
     console.error('게시물 생성 실패:', error)
