@@ -22,17 +22,20 @@
                 required
                 placeholder="이메일을 입력하세요"
                 @blur="validateEmail"
+                @input="resetEmailStatus"
                 class="flex-1 p-3 border border-gray-300 rounded-md text-base focus:outline-none focus:border-gray-500"
               />
               <button
                 type="button"
                 @click="checkEmailDuplicate"
-                class="px-3 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 text-sm whitespace-nowrap"
+                :disabled="!email || emailError"
+                class="px-3 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-sm whitespace-nowrap"
               >
                 중복확인
               </button>
             </div>
             <p v-if="emailError" class="text-red-500 text-xs mt-1">{{ emailError }}</p>
+            <p v-if="emailAvailable" class="text-green-500 text-xs mt-1">사용 가능한 이메일입니다!</p>
           </div>
 
           <!-- 이름 입력 -->
@@ -131,39 +134,46 @@ const passwordError = ref('')
 const passwordConfirmError = ref('')
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
+const emailAvailable = ref(false)
+
+const resetEmailStatus = () => {
+  emailError.value = ''
+  emailAvailable.value = false
+}
 
 const validateEmail = () => {
-  if (!email.value.trim()) {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!email.value) {
     emailError.value = '이메일을 입력해주세요.'
     return false
   }
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailRegex.test(email.value)) {
-    emailError.value = '이메일 형식이 아닙니다.'
+    emailError.value = '올바른 이메일 형식이 아닙니다.'
     return false
   }
-  emailError.value = ''
   return true
 }
 
 const checkEmailDuplicate = async () => {
   if (!validateEmail()) return
 
-  // TODO: 서버에 이메일 중복 확인 요청
   try {
-    const response = await api.get(`/auth/signup/${email.value}`)
-    const isDuplicate = response.data.data
-    if (isDuplicate) {
-      emailError.value = '중복된 이메일입니다.'
-      return false
-    } else {
-      emailError.value = '사용 가능한 이메일입니다.'
+    const response = await api.post('/users/check-email', {
+      email: email.value
+    })
+
+    if (response.data.status === "SUCCESS") {
+      emailAvailable.value = true
+      emailError.value = ''
     }
-    emailError.value = ''
-    return true
   } catch (error) {
-    emailError.value = '이메일 중복 확인 중 오류가 발생했습니다.'
-    return false
+    if (error.response?.status === 409) {
+      emailError.value = '이미 사용 중인 이메일입니다.'
+      emailAvailable.value = false
+    } else {
+      emailError.value = '이메일 중복 확인 중 오류가 발생했습니다.'
+      emailAvailable.value = false
+    }
   }
 }
 
