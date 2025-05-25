@@ -35,6 +35,13 @@ export const userMemberStore = defineStore('member', () => {
       return false
     }
   }
+  const initLoginUser = () => {
+    _tokens.value.accessToken = null
+      _isLoggedIn.value = false
+      _loginUser.value = {}
+      localStorage.removeItem('accessToken')
+      localStorage.removeItem('refreshToken')
+  }
 
   const logout = async () => {
     try {
@@ -46,12 +53,7 @@ export const userMemberStore = defineStore('member', () => {
         },
       })
     } finally {
-      _tokens.value.accessToken = null
-      _isLoggedIn.value = false
-      _loginUser.value = {}
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
-
+      initLoginUser();
       router.push({ name: 'home' })
     }
   }
@@ -102,5 +104,6 @@ export const userMemberStore = defineStore('member', () => {
     logout,
     refresh,
     init,
+    initLoginUser
   }
 })

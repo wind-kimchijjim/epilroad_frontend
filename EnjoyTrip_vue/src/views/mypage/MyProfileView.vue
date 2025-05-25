@@ -29,6 +29,16 @@
         <div class="flex-1 text-gray-900">{{ formatDate(userInfo.createdAt) }}</div>
       </div>
     </div>
+
+    <!-- 회원 탈퇴 버튼 -->
+    <div class="p-6 text-right">
+      <button
+        @click="handleDeleteAccount"
+        class="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+      >
+        회원 탈퇴
+      </button>
+    </div>
   </div>
 </template>
 
@@ -66,6 +76,31 @@ const requestUserInfo = async () => {
     console.error('사용자 정보 조회 실패:', error)
     if (error.response?.status === 401) {
       router.push('/login')
+    }
+  }
+}
+
+const handleDeleteAccount = async () => {
+  if (window.confirm('정말 탈퇴할까요?')) {
+    try {
+      // 회원 탈퇴 요청
+      const response = await authApi.delete(`/users/${member.loginUser.email}`)
+      if (response.data.status === 'SUCCESS') {
+        alert('회원 탈퇴가 성공적으로 처리되었습니다.')
+        // 로그아웃 처리
+        member.initLoginUser() // 이 부분은 스토어의 로그아웃 액션에 맞게 수정 필요
+        // 메인 페이지로 리디렉션
+        router.push('/')
+      } else {
+        alert('회원 탈퇴에 실패했습니다: ' + (response.data.message || '알 수 없는 오류'))
+      }
+    } catch (error) {
+      console.error('회원 탈퇴 실패:', error)
+      alert('회원 탈퇴 중 오류가 발생했습니다.')
+      if (error.response?.status === 401) {
+        // 이미 로그아웃되었거나 세션이 만료된 경우 로그인 페이지로
+        router.push('/login')
+      }
     }
   }
 }
