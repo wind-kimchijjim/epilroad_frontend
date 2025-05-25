@@ -175,7 +175,7 @@ const startEdit = () => {
 }
 
 // 미니맵 업데이트
-const updateMiniMap = () => {
+const updateMiniMap = async () => {
   if (!miniMapContainer.value) {
     setTimeout(updateMiniMap, 100)
     return
@@ -188,29 +188,117 @@ const updateMiniMap = () => {
 
   if (!miniMap.value || !routePlaces.value.length) return
 
-  // 기존 마커 제거
-  miniMap.value.removeAllMarkers()
+  // 기존 마커와 라인 제거
+  if (miniMap.value.markers) {
+    miniMap.value.markers.forEach((marker) => marker.setMap(null))
+  }
+  miniMap.value.markers = []
 
-  // 새 마커 생성 및 bounds 계산
+  if (miniMap.value.polylines) {
+    miniMap.value.polylines.forEach((polyline) => polyline.setMap(null))
+  }
+  miniMap.value.polylines = []
+
   const bounds = new Tmapv2.LatLngBounds()
+
+  // 마커 생성
   routePlaces.value.forEach((place, index) => {
     if (!place.lat || !place.lon) return
 
     const position = new Tmapv2.LatLng(place.lat, place.lon)
     bounds.extend(position)
 
-    new Tmapv2.Marker({
+    // 마커 옵션 설정
+    const markerOptions = {
       position: position,
       map: miniMap.value,
       title: place.name,
       label: {
         text: (index + 1).toString(),
         color: '#fff',
-        fontSize: '12px',
         fontWeight: 'bold',
+        fontSize: '12px',
       },
-    })
+    }
+
+    // 시작, 경유, 종료 지점에 따른 마커 스타일 설정
+    if (index === 0) {
+      markerOptions.label.color = '#ff0000'
+    } else if (index === routePlaces.value.length - 1) {
+      markerOptions.label.color = '#0000ff'
+    }
+
+    const marker = new Tmapv2.Marker(markerOptions)
+
+    if (!miniMap.value.markers) {
+      miniMap.value.markers = []
+    }
+    miniMap.value.markers.push(marker)
   })
+
+  // 경로 API 호출을 위한 데이터 준비
+  if (routePlaces.value.length >= 2) {
+    const startPlace = routePlaces.value[0]
+    const endPlace = routePlaces.value[routePlaces.value.length - 1]
+    const waypoints = routePlaces.value.slice(1, -1)
+
+    let passList = ''
+    if (waypoints.length > 0) {
+      passList = waypoints.map((place) => `${place.lon},${place.lat}`).join('_')
+    }
+
+    try {
+      const response = await fetch(
+        'https://apis.openapi.sk.com/tmap/routes?version=1&format=json',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            appKey: import.meta.env.VITE_TMAP_API_KEY,
+          },
+          body: new URLSearchParams({
+            startX: startPlace.lon,
+            startY: startPlace.lat,
+            endX: endPlace.lon,
+            endY: endPlace.lat,
+            passList: passList,
+            reqCoordType: 'WGS84GEO',
+            resCoordType: 'WGS84GEO',
+            angle: '172',
+            searchOption: '0',
+            trafficInfo: 'Y',
+          }),
+        },
+      )
+
+      const data = await response.json()
+
+      // 경로 그리기
+      if (!miniMap.value.polylines) {
+        miniMap.value.polylines = []
+      }
+
+      // 받은 데이터로 경로 그리기
+      data.features.forEach((feature) => {
+        if (feature.geometry.type === 'LineString') {
+          const path = feature.geometry.coordinates.map(
+            (coord) => new Tmapv2.LatLng(coord[1], coord[0]),
+          )
+
+          const polyline = new Tmapv2.Polyline({
+            path: path,
+            strokeColor: '#FF0000',
+            strokeWeight: 4,
+            map: miniMap.value,
+          })
+
+          miniMap.value.polylines.push(polyline)
+        }
+      })
+    } catch (error) {
+      console.error('경로 API 호출 실패:', error)
+    }
+  }
 
   // 지도 범위 조정
   if (!bounds.isEmpty()) {
