@@ -5,8 +5,20 @@
       <p class="text-sm text-gray-500">JPG, PNG 파일 (최대 5MB)</p>
     </div>
 
+    <!-- 기존 이미지 표시 -->
+    <div v-if="initialImage && !isUploaderActive" class="relative">
+      <img :src="initialImage" alt="Current Image" class="max-h-64 mx-auto rounded-lg" />
+      <button
+        @click="activateUploader"
+        class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+      >
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
     <!-- 이미지 업로드 영역 -->
     <div
+      v-if="!initialImage || isUploaderActive"
       class="relative border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-darkBurgundy transition-colors"
       @drop.prevent="handleDrop"
       @dragover.prevent
@@ -44,11 +56,19 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+
+const props = defineProps({
+  initialImage: {
+    type: String,
+    default: ''
+  }
+})
 
 const emit = defineEmits(['update:image'])
 const preview = ref(null)
 const fileInput = ref(null)
+const isUploaderActive = ref(false)
 
 const onFileChange = (event) => {
   const file = event.target.files[0]
@@ -91,8 +111,22 @@ const validateAndProcessImage = (file) => {
 const removeImage = () => {
   preview.value = null
   fileInput.value.value = ''
+  isUploaderActive.value = false
   emit('update:image', null)
 }
+
+const activateUploader = () => {
+  isUploaderActive.value = true
+  emit('update:image', null)
+}
+
+// initialImage가 변경될 때마다 업로더 상태 초기화
+watch(() => props.initialImage, (newValue) => {
+  if (newValue) {
+    isUploaderActive.value = false
+    preview.value = null
+  }
+})
 </script>
 
 <style scoped>

@@ -34,7 +34,7 @@
           <!-- 이미지가 있는 경우에만 표시 -->
           <div v-if="article.imageUrl" class="mb-8 flex justify-center">
             <img
-              :src="article.imageUrl"
+              :src="articleImgUrl"
               :alt="article.title"
               class="max-w-2xl w-full h-auto "
             />
@@ -104,6 +104,7 @@ const router = useRouter()
 const member = userMemberStore()
 const articleId = route.params.articleId
 const article = ref({})
+const articleImgUrl = ref('');
 
 // 현재 사용자가 글 작성자인지 확인
 const isAuthor = computed(() => {
@@ -123,7 +124,7 @@ onMounted(async () => {
     const res = await api.get(`/articles/${articleId}`)
     article.value = res.data.data.article
     if(article.value.imageUrl) {
-      article.value.imageUrl = image.imageUrl(article.value.imageUrl)
+      articleImgUrl.value = image.imageUrl(article.value.imageUrl);
     }
   } catch (error) {
     console.error('게시글 로딩 실패:', error)
@@ -141,7 +142,10 @@ const formatDate = (dateString) => {
 }
 
 const handleEdit = () => {
-  router.push(`/article/edit/${articleId}`)
+  router.push({
+    name: 'ArticleEdit',
+    params: { id: articleId }
+  })
 }
 
 const handleDelete = async () => {
