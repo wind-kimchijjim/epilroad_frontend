@@ -5,21 +5,21 @@
     <form @submit.prevent="submitPost" class="space-y-6">
       <!-- 제목 입력 -->
       <TitleInput v-model="form.title" />
+      <!-- 내용 에디터 -->
+      <ContentEditor v-model="form.content" />
 
-      <!-- 이미지 업로더 -->
-      <ImageUploader v-model:image="form.image" />
 
       <!-- 드라마 검색 -->
       <DramaSearch v-model="form.selectedDrama" />
 
       <!-- 장소 검색 -->
       <LocationSearch
-        v-model:locations="form.locations"
+        v-model="form.location"
         :selectedDrama="form.selectedDrama"
       />
 
-      <!-- 내용 에디터 -->
-      <ContentEditor v-model="form.content" />
+      <!-- 이미지 업로더 -->
+      <ImageUploader v-model:image="form.image" />
 
       <!-- 별점 -->
       <div class="mb-4">
@@ -69,7 +69,7 @@ const form = reactive({
   content: '',
   image: null,
   selectedDrama: null,  // { id: number, title: string }
-  locations: '',
+  location: null,       // { id, name, lat, lng, address, attractionId }
   rating: 0,
 })
 
@@ -84,7 +84,7 @@ const articleInfo = () => {
     title: form.title.trim(),
     content: form.content.trim(),
     mediaId: form.selectedDrama?.id,
-    attractionId: form.locations?.id || null,
+    attractionId: form.location?.attractionId || null,
     rating: form.rating,
     imageUrl: '',
   }

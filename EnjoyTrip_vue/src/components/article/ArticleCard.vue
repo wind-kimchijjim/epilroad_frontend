@@ -23,14 +23,15 @@
 
 <script setup>
 import { defineProps } from 'vue'
+import { imageStore } from '@/stores/images'
+const image = imageStore();
 const props = defineProps({
   article: {
     type: Object,
     required: true,
   },
 })
-const imageUrlS3  = `https://epiroad.s3.ap-northeast-2.amazonaws.com/${props.article.imageUrl}`
-
+const imageUrlS3 = image.imageUrl(props.article.imageUrl)
 const formatDate = (dateString) => {
   const date = new Date(dateString)
   return date.toLocaleDateString('ko-KR', {

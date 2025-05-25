@@ -86,7 +86,7 @@ const handleSearch = debounce(async () => {
       `&appKey=${TMAP_API_KEY}`
 
     const { data } = await api.get(url)
-    console.log("장소 검색 요청:", data.searchPoiInfo?.pois?.poi)
+    // console.log("장소 검색 요청:", data.searchPoiInfo?.pois?.poi)
 
     if (data.searchPoiInfo?.pois?.poi) {
       results.value = data.searchPoiInfo.pois.poi.map(poi => ({

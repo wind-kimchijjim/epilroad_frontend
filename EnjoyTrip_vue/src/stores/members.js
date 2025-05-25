@@ -23,6 +23,7 @@ export const userMemberStore = defineStore('member', () => {
       _tokens.value = res.data
       _isLoggedIn.value = true
       const decoded = jwtDecode(res.data.accessToken)
+      console.log("login decoded", decoded)
       _loginUser.value = { id: decoded.id, name: decoded.name, email: decoded.email }
       localStorage.setItem('accessToken', res.data.accessToken)
       localStorage.setItem('refreshToken', res.data.refreshToken)
