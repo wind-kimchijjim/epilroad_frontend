@@ -36,7 +36,7 @@
             <img
               :src="article.imageUrl"
               :alt="article.title"
-              class="max-w-2xl w-full h-auto rounded-lg shadow-md"
+              class="max-w-2xl w-full h-auto "
             />
           </div>
           <div class="text-gray-800 leading-relaxed whitespace-pre-wrap">
@@ -95,7 +95,7 @@ import { userMemberStore } from '@/stores/members'
 import { imageStore } from '@/stores/images'
 import MediaInfo from '@/components/common/MediaInfo.vue'
 import LocationMap from '@/components/article/LocationMap.vue'
-import api from '@/api/axios'
+import api, { authApi } from '@/api/axios'
 
 const image = imageStore();
 
@@ -148,9 +148,9 @@ const handleDelete = async () => {
   if (!confirm('정말로 이 게시글을 삭제하시겠습니까?')) return
 
   try {
-    await api.delete(`/articles/${articleId}`)
+    await authApi.delete(`/articles/${articleId}`)
     alert('게시글이 삭제되었습니다.')
-    router.push('/article')
+    router.push('/articles')
   } catch (error) {
     console.error('게시글 삭제 실패:', error)
     alert('게시글 삭제에 실패했습니다.')

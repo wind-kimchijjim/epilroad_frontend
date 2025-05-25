@@ -1,12 +1,12 @@
 <template>
   <div class="relative">
-    <label class="block text-gray-700 mb-2">촬영지 검색</label>
+    <label class="block text-gray-700 mb-2">여행지 검색</label>
     <div class="flex gap-2">
       <input
         v-model="searchQuery"
         @input="handleSearch"
         @focus="showResults = true"
-        placeholder="촬영지를 검색하세요"
+        placeholder="여행지를 검색하세요"
         class="border p-2 rounded w-full focus:outline-none focus:ring-2 focus:ring-darkBurgundy focus:border-transparent"
       />
     </div>

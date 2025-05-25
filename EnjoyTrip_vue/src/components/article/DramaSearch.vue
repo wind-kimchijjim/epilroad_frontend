@@ -1,44 +1,71 @@
 <template>
   <div class="relative">
-    <label class="block text-gray-700 mb-2">드라마 검색</label>
+    <label class="block text-gray-700 mb-2">드라마/영화 검색</label>
     <div class="flex gap-2">
-      <input
-        v-model="searchQuery"
-        @input="handleSearch"
-        @focus="showResults = true"
-        :placeholder="selectedDrama ? selectedDrama.title : '드라마/영화 제목을 입력하세요'"
-        class="border p-2 rounded w-full focus:outline-none focus:ring-2 focus:ring-darkBurgundy focus:border-transparent"
-      />
+      <div class="relative flex-1">
+        <input
+          v-model="searchQuery"
+          @input="handleSearch"
+          @focus="showResults = true"
+          placeholder="드라마나 영화를 검색하세요"
+          class="w-full border p-2 rounded focus:outline-none focus:ring-2 focus:ring-darkBurgundy focus:border-transparent"
+          :disabled="!!selectedDrama"
+        />
+        <!-- 선택된 드라마가 있을 때 X 버튼 -->
+        <button
+          v-if="selectedDrama"
+          @click="clearSelection"
+          class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+          type="button"
+        >
+          <span class="material-symbols-outlined text-sm">close</span>
+        </button>
+      </div>
     </div>
 
     <!-- 검색 결과 드롭다운 -->
-    <ul
-      v-if="showResults && results.length > 0"
-      class="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto"
-    >
-      <li
-        v-for="drama in results"
-        :key="drama.id"
-        @click="selectDrama(drama)"
-        class="p-3 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
-      >
-        <div class="font-medium">{{ drama.title }}</div>
-        <div class="text-sm text-gray-500">
-          {{ drama.releaseDate ? new Date(drama.releaseDate).getFullYear() : '연도 정보 없음' }}
+    <div v-if="showResults && !selectedDrama" class="relative">
+      <ul v-if="results.length > 0" class="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg overflow-y-auto max-h-48">
+        <li
+          v-for="drama in results"
+          :key="drama.id"
+          @click="selectDrama(drama)"
+          class="p-3 hover:bg-gray-100 cursor-pointer border-b last:border-b-0 flex items-center gap-3"
+        >
+          <img
+            :src="drama.posterUrl"
+            :alt="drama.title"
+            class="w-10 h-14 object-cover rounded"
+          />
+          <div>
+            <div class="font-medium">{{ drama.title }}</div>
+            <div class="text-sm text-gray-500">{{ drama.genre }}</div>
+          </div>
+        </li>
+      </ul>
+      <!-- 검색 결과가 없을 때 메시지 -->
+      <div v-else-if="searchQuery && !isLoading" class="absolute z-10 w-full mt-1 p-4 bg-white border rounded-md shadow-lg text-center text-gray-500">
+        검색 결과가 없습니다.
+      </div>
+      <!-- 로딩 중 표시 -->
+      <div v-if="isLoading" class="absolute z-10 w-full mt-1 p-4 bg-white border rounded-md shadow-lg">
+        <div class="flex justify-center">
+          <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900"></div>
         </div>
-      </li>
-    </ul>
+      </div>
+    </div>
 
     <!-- 선택된 드라마 표시 -->
-    <div v-if="selectedDrama" class="mt-2 text-sm text-gray-600 flex items-center gap-2">
-      <span>선택된 드라마:</span>
-      <span class="font-medium">{{ selectedDrama.title }}</span>
-      <button
-        @click="clearSelection"
-        class="text-red-500 hover:text-red-600 ml-2"
-      >
-        <span class="material-symbols-outlined text-sm">close</span>
-      </button>
+    <div v-if="selectedDrama" class="mt-2 p-3 bg-gray-50 rounded-md flex items-center gap-3">
+      <img
+        :src="selectedDrama.posterUrl"
+        :alt="selectedDrama.title"
+        class="w-12 h-16 object-cover rounded"
+      />
+      <div>
+        <div class="font-medium">{{ selectedDrama.title }}</div>
+        <div class="text-sm text-gray-500">{{ selectedDrama.genre }}</div>
+      </div>
     </div>
   </div>
 </template>
@@ -61,6 +88,7 @@ const searchQuery = ref('')
 const results = ref([])
 const showResults = ref(false)
 const selectedDrama = ref(props.modelValue)
+const isLoading = ref(false)
 
 // 검색어 입력시 API 호출 (디바운스 적용)
 const handleSearch = debounce(async () => {
@@ -70,28 +98,27 @@ const handleSearch = debounce(async () => {
   }
 
   try {
-    const response = await api.get('/media/search', {
+    isLoading.value = true
+    const res = await api.get('/media/search', {
       params: {
-        query: searchQuery.value,
-        limit: 5
+        query: searchQuery.value
       }
     })
-
-    if (response.data.data && response.data.data.mediaList) {
-      results.value = response.data.data.mediaList
-    }
+    results.value = res.data.data?.mediaList || []
   } catch (error) {
-    console.error('드라마 검색 중 오류 발생:', error)
+    console.error('드라마 검색 실패:', error)
     results.value = []
+  } finally {
+    isLoading.value = false
   }
 }, 300)
 
-// 드라마 선택 처리
+// 드라마 선택
 const selectDrama = (drama) => {
   selectedDrama.value = drama
   emit('update:modelValue', drama)
-  searchQuery.value = drama.title
   showResults.value = false
+  searchQuery.value = drama.title
 }
 
 // 선택 초기화
