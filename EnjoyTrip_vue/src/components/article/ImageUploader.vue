@@ -1,15 +1,42 @@
 <template>
-  <div>
-    <label class="block text-gray-700 mb-1">사진 업로드</label>
-    <input type="file" accept="image/*" multiple @change="onFileChange" class="mb-2" />
-    <div class="flex flex-wrap gap-2">
-      <div v-for="(img, index) in previewUrls" :key="index" class="relative w-24 h-24">
-        <img :src="img" class="w-full h-full object-cover rounded" />
+  <div class="w-full p-4 bg-gray-50 rounded-lg">
+    <div class="mb-4">
+      <h3 class="text-lg font-medium text-gray-900 mb-2">이미지 업로드</h3>
+      <p class="text-sm text-gray-500">JPG, PNG 파일 (최대 5MB)</p>
+    </div>
+
+    <!-- 이미지 업로드 영역 -->
+    <div
+      class="relative border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-darkBurgundy transition-colors"
+      @drop.prevent="handleDrop"
+      @dragover.prevent
+      @dragenter.prevent
+    >
+      <input
+        type="file"
+        ref="fileInput"
+        class="hidden"
+        @change="onFileChange"
+        accept="image/*"
+      />
+
+      <!-- 이미지 미리보기 또는 업로드 안내 -->
+      <div v-if="!preview" class="cursor-pointer" @click="$refs.fileInput.click()">
+        <span class="material-symbols-outlined text-4xl text-gray-400 mb-2">upload_file</span>
+        <p class="text-gray-600">
+          클릭하여 이미지를 선택하거나<br />
+          이미지를 여기에 드래그하세요
+        </p>
+      </div>
+
+      <!-- 이미지 미리보기 -->
+      <div v-else class="relative">
+        <img :src="preview" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
         <button
-          @click="removeImage(index)"
-          class="absolute top-0 right-0 bg-black bg-opacity-50 text-white text-xs px-1"
+          @click.prevent="removeImage"
+          class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
         >
-          x
+          <span class="material-symbols-outlined">close</span>
         </button>
       </div>
     </div>
@@ -17,24 +44,57 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 
-const props = defineProps(['modelValue'])
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:image'])
+const preview = ref(null)
+const fileInput = ref(null)
 
-const previewUrls = ref([])
-
-const onFileChange = (e) => {
-  const files = Array.from(e.target.files)
-  const urls = files.map((file) => URL.createObjectURL(file))
-  previewUrls.value.push(...urls)
-  emit('update:modelValue', [...props.modelValue, ...files])
+const onFileChange = (event) => {
+  const file = event.target.files[0]
+  if (file) {
+    validateAndProcessImage(file)
+  }
 }
 
-const removeImage = (index) => {
-  previewUrls.value.splice(index, 1)
-  const newFiles = [...props.modelValue]
-  newFiles.splice(index, 1)
-  emit('update:modelValue', newFiles)
+const handleDrop = (event) => {
+  const file = event.dataTransfer.files[0]
+  if (file) {
+    validateAndProcessImage(file)
+  }
+}
+
+const validateAndProcessImage = (file) => {
+  // 파일 타입 검증
+  if (!file.type.startsWith('image/')) {
+    alert('이미지 파일만 업로드 가능합니다.')
+    return
+  }
+
+  // 파일 크기 검증 (5MB)
+  if (file.size > 5 * 1024 * 1024) {
+    alert('파일 크기는 5MB를 초과할 수 없습니다.')
+    return
+  }
+
+  // 이미지 미리보기 생성
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    preview.value = e.target.result
+  }
+  reader.readAsDataURL(file)
+
+  // 부모 컴포넌트로 파일 전달
+  emit('update:image', file)
+}
+
+const removeImage = () => {
+  preview.value = null
+  fileInput.value.value = ''
+  emit('update:image', null)
 }
 </script>
+
+<style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
+</style>

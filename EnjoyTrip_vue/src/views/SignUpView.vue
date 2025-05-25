@@ -28,7 +28,7 @@
               <button
                 type="button"
                 @click="checkEmailDuplicate"
-                :disabled="!email || emailError"
+                :disabled="!isEmailValid"
                 class="px-3 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-sm whitespace-nowrap"
               >
                 중복확인
@@ -107,7 +107,9 @@
 
           <button
             type="submit"
-            class="bg-black text-white py-3 px-4 rounded-md font-semibold hover:bg-burgundy transition-colors mt-2"
+            :disabled="!isFormValid"
+            class="bg-black text-white py-3 px-4 rounded-md font-semibold transition-colors mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="{ 'hover:bg-burgundy': isFormValid }"
           >
             회원가입
           </button>
@@ -118,7 +120,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/api/axios'
 
@@ -136,21 +138,40 @@ const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
 const emailAvailable = ref(false)
 
+// 이메일 유효성 검사 computed 속성
+const isEmailValid = computed(() => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  return emailRegex.test(email.value)
+})
+
+// 폼 전체 유효성 검사
+const isFormValid = computed(() => {
+  return isEmailValid.value &&
+         emailAvailable.value &&
+         name.value.trim() !== '' &&
+         password.value.trim() !== '' &&
+         passwordConfirm.value.trim() !== '' &&
+         !emailError.value &&
+         !nameError.value &&
+         !passwordError.value &&
+         !passwordConfirmError.value
+})
+
 const resetEmailStatus = () => {
   emailError.value = ''
   emailAvailable.value = false
 }
 
 const validateEmail = () => {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!email.value) {
     emailError.value = '이메일을 입력해주세요.'
     return false
   }
-  if (!emailRegex.test(email.value)) {
+  if (!isEmailValid.value) {
     emailError.value = '올바른 이메일 형식이 아닙니다.'
     return false
   }
+  emailError.value = ''
   return true
 }
 
@@ -158,22 +179,18 @@ const checkEmailDuplicate = async () => {
   if (!validateEmail()) return
 
   try {
-    const response = await api.post('/users/check-email', {
-      email: email.value
-    })
-
-    if (response.data.status === "SUCCESS") {
+    const response = await api.get(`/auth/signup/${email.value}`)
+    console.log('이메일 중복 확인 응답', response)
+    if (!response.data.data) {
       emailAvailable.value = true
       emailError.value = ''
-    }
-  } catch (error) {
-    if (error.response?.status === 409) {
+    } else {
       emailError.value = '이미 사용 중인 이메일입니다.'
       emailAvailable.value = false
-    } else {
+    }
+  } catch (error) {
       emailError.value = '이메일 중복 확인 중 오류가 발생했습니다.'
       emailAvailable.value = false
-    }
   }
 }
 
