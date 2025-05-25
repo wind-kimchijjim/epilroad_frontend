@@ -1,6 +1,6 @@
 <template>
   <div class="relative">
-    <label class="block text-gray-700 mb-2">여행지 검색</label>
+
     <div class="flex gap-2">
       <input
         v-model="searchQuery"

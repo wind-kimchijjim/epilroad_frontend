@@ -1,14 +1,13 @@
 <template>
-  <div class="relative">
-    <label class="block text-gray-700 mb-2">드라마/영화 검색</label>
+  <div class="relative w-full">
     <div class="flex gap-2">
       <div class="relative flex-1">
         <input
           v-model="searchQuery"
           @input="handleSearch"
           @focus="showResults = true"
-          placeholder="드라마나 영화를 검색하세요"
-          class="w-full border p-2 rounded focus:outline-none focus:ring-2 focus:ring-darkBurgundy focus:border-transparent"
+          :placeholder="props.placeholder"
+          :class="props.inputClass"
           :disabled="!!selectedDrama"
         />
         <!-- 선택된 드라마가 있을 때 X 버튼 -->
@@ -24,13 +23,13 @@
     </div>
 
     <!-- 검색 결과 드롭다운 -->
-    <div v-if="showResults && !selectedDrama" class="relative">
-      <ul v-if="results.length > 0" class="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg overflow-y-auto max-h-48">
+    <div v-if="showResults && !selectedDrama" class="relative w-full">
+      <ul v-if="results.length > 0" class="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg overflow-y-auto max-h-48 scrollbar-hide">
         <li
           v-for="drama in results"
           :key="drama.id"
           @click="selectDrama(drama)"
-          class="p-3 hover:bg-gray-100 cursor-pointer border-b last:border-b-0 flex items-center gap-3"
+          class="p-3 hover:bg-gray-100 w-full cursor-pointer border-b last:border-b-0 flex items-center gap-3"
         >
           <img
             :src="drama.posterUrl"
@@ -44,11 +43,11 @@
         </li>
       </ul>
       <!-- 검색 결과가 없을 때 메시지 -->
-      <div v-else-if="searchQuery && !isLoading" class="absolute z-10 w-full mt-1 p-4 bg-white border rounded-md shadow-lg text-center text-gray-500">
+      <div v-else-if="searchQuery && !isLoading" class="absolute z-10 w-full mt-1 p-4 bg-white border rounded-lg shadow-lg text-center text-gray-500">
         검색 결과가 없습니다.
       </div>
       <!-- 로딩 중 표시 -->
-      <div v-if="isLoading" class="absolute z-10 w-full mt-1 p-4 bg-white border rounded-md shadow-lg">
+      <div v-if="isLoading" class="absolute z-10 w-full mt-1 p-4 bg-white border rounded-lg shadow-lg">
         <div class="flex justify-center">
           <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900"></div>
         </div>
@@ -79,6 +78,14 @@ const props = defineProps({
   modelValue: {
     type: Object,
     default: null
+  },
+  placeholder: {
+    type: String,
+    default: '드라마나 영화를 검색하세요'
+  },
+  inputClass: {
+    type: String,
+    default: 'w-full border p-2 rounded focus:outline-none focus:ring-2 focus:ring-darkBurgundy focus:border-transparent'
   }
 })
 
@@ -159,5 +166,16 @@ watch(() => props.modelValue, (newValue) => {
 .material-symbols-outlined {
   font-size: 18px;
   line-height: 1;
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
 }
 </style>

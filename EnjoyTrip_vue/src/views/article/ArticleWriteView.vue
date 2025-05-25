@@ -10,13 +10,19 @@
 
 
       <!-- 드라마 검색 -->
-      <DramaSearch v-model="form.selectedDrama" />
+      <div>
+        <label class="block text-gray-700 mb-1">드라마/영화 검색</label>
+        <DramaSearch v-model="form.selectedDrama" />
+      </div>
 
       <!-- 장소 검색 -->
-      <LocationSearch
-        v-model="form.location"
-        :selectedDrama="form.selectedDrama"
-      />
+      <div>
+        <label class="block text-gray-700 mb-1">여행지 검색</label>
+        <LocationSearch
+          v-model="form.location"
+          :selectedDrama="form.selectedDrama"
+        />
+      </div>
 
       <!-- 이미지 업로더 -->
       <ImageUploader v-model:image="form.image" />
