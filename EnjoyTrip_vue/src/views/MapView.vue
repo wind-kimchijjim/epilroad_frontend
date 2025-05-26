@@ -6,6 +6,9 @@ import api from '@/api/axios'
 import RoutePanel from '@/components/route/RoutePanel.vue'
 import RouteSelectModal from '@/components/route/RouteSelectModal.vue'
 import CurrentLocationIcon from '@/components/icons/CurrentLocationIcon.vue'
+import HeartButton from '@/components/icons/HeartButton.vue'
+import { mediaSearchStore } from '@/stores/search'
+const mediaSearch = mediaSearchStore()
 
 const router = useRouter()
 
@@ -27,8 +30,9 @@ const isLoading = ref(false)
 const attractions = ref([])
 
 // 좋아요 상태 관리
-const isFavoriteMedia = ref(false)
-const isFavoriteAttraction = ref(false)
+// const isFavoriteMedia = ref(false)
+// const isFavoriteAttraction = ref(false)
+const isLikedMedia = ref(false)
 
 // 저장 목록 관련 상태
 const favoriteListOpen = ref(false)
@@ -42,8 +46,13 @@ const selectedRouteForAdd = ref(null)
 const placeToAdd = ref(null)
 
 onMounted(() => {
+  if (mediaSearch.isQuery) {
+    keyword.value = mediaSearch.query
+    search()
+  }
   initTmap()
   showCurrentLocation()
+  mediaSearch.reset()
 })
 
 // tmap 연결
@@ -1027,14 +1036,19 @@ const checkFavoriteAttractionStatus = async (attractionId) => {
             {{ selectedPlace?.name }}
           </h2>
           <!-- 콘텐츠 좋아요 버튼 -->
-          <button
+          <HeartButton
+            v-model="isLiked"
+            @update:modelValue="handleLikeUpdate"
+            class="absolute top-3 right-3 z-10"
+          />
+          <!-- <button
             @click="toggleFavoriteMedia(selectedPlace.id)"
             class="p-2 rounded-full hover:bg-gray-100"
             :class="{ 'text-red-500': isFavoriteMedia }"
           >
             <span v-if="isFavoriteMedia">❤️</span>
             <span v-else>🤍</span>
-          </button>
+          </button> -->
         </div>
       </div>
 

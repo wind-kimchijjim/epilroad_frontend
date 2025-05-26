@@ -20,12 +20,14 @@
               당신이 사랑하는 영화와 드라마의 촬영지를 찾아보세요
             </p>
             <div class="relative max-w-2xl mx-auto">
-              <div class="flex items-center bg-white border border-gray-300 rounded-lg p-4 w-full shadow-lg">
+              <div
+                class="flex items-center bg-white border border-gray-300 rounded-lg p-4 w-full shadow-lg"
+              >
                 <span class="material-symbols-outlined text-gray-500 mr-3 text-3xl">search</span>
                 <DramaSearch
                   v-model="selectedMedia"
                   placeholder="영화 / 드라마를 검색해 주세요"
-                  inputClass="w-full outline-none text-xl"
+                  inputClass="w-full outline-none text-xl "
                 />
                 <button
                   @click="handleSearch"
@@ -84,6 +86,8 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import RecommendContent from '@/components/mainpage/RecommendContent.vue'
 import DramaSearch from '@/components/article/DramaSearch.vue'
+import { mediaSearchStore } from '@/stores/search'
+const mediaSearch = mediaSearchStore()
 // import TheNavigation from '@/components/common/TheNavigation.vue'
 
 const router = useRouter()
@@ -92,13 +96,11 @@ const selectedMedia = ref(null)
 const handleSearch = () => {
   if (selectedMedia.value) {
     // 선택된 드라마/영화가 있을 경우 해당 드라마 검색하는 지도 페이지로 이동
-    // router.push({
-    //   name: 'ArticleList',
-    //   query: {
-    //     mediaId: selectedMedia.value.id,
-    //     mediaTitle: selectedMedia.value.title
-    //   }
-    // })
+    mediaSearch.insertQuery(selectedMedia.value.title)
+    // mediaSearch.mediaId(selectedMedia.value.id)
+    router.push({
+      name: 'map',
+    })
   }
 }
 

@@ -9,6 +9,7 @@
         :mediaId="content.id"
         :title="content.title"
         :posterUrl="content.posterUrl"
+        @click="() => handleClick(content)"
       />
     </div>
 
@@ -18,8 +19,19 @@
         @click="loadMore"
         class="flex items-center gap-2 px-6 py-3 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors text-gray-700 font-medium"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
       </button>
     </div>
@@ -31,14 +43,26 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '@/api/axios'
 import MediaInfo from '@/components/common/MediaInfo.vue'
+import { mediaSearchStore } from '@/stores/search'
+const mediaSearch = mediaSearchStore()
+const router = useRouter()
 
 const contents = ref([])
 const currentPage = ref(1)
 const isLoading = ref(false)
 const hasMore = ref(true)
 const ITEMS_PER_PAGE = 15
+
+const handleClick = (content) => {
+  // 선택된 드라마/영화가 있을 경우 해당 드라마 검색하는 지도 페이지로 이동
+  mediaSearch.insertQuery(content.title)
+  router.push({
+    name: 'map',
+  })
+}
 
 const loadContents = async (page) => {
   try {
