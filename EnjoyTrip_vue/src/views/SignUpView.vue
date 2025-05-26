@@ -35,7 +35,9 @@
               </button>
             </div>
             <p v-if="emailError" class="text-red-500 text-xs mt-1">{{ emailError }}</p>
-            <p v-if="emailAvailable" class="text-green-500 text-xs mt-1">사용 가능한 이메일입니다!</p>
+            <p v-if="emailAvailable" class="text-green-500 text-xs mt-1">
+              사용 가능한 이메일입니다!
+            </p>
           </div>
 
           <!-- 이름 입력 -->
@@ -146,15 +148,17 @@ const isEmailValid = computed(() => {
 
 // 폼 전체 유효성 검사
 const isFormValid = computed(() => {
-  return isEmailValid.value &&
-         emailAvailable.value &&
-         name.value.trim() !== '' &&
-         password.value.trim() !== '' &&
-         passwordConfirm.value.trim() !== '' &&
-         !emailError.value &&
-         !nameError.value &&
-         !passwordError.value &&
-         !passwordConfirmError.value
+  return (
+    isEmailValid.value &&
+    emailAvailable.value &&
+    name.value.trim() !== '' &&
+    password.value.trim() !== '' &&
+    passwordConfirm.value.trim() !== '' &&
+    !emailError.value &&
+    !nameError.value &&
+    !passwordError.value &&
+    !passwordConfirmError.value
+  )
 })
 
 const resetEmailStatus = () => {
@@ -179,6 +183,7 @@ const checkEmailDuplicate = async () => {
   if (!validateEmail()) return
 
   try {
+    console.log('email', email.value)
     const response = await api.get(`/auth/signup/${email.value}`)
     console.log('이메일 중복 확인 응답', response)
     if (!response.data.data) {
@@ -189,8 +194,8 @@ const checkEmailDuplicate = async () => {
       emailAvailable.value = false
     }
   } catch (error) {
-      emailError.value = '이메일 중복 확인 중 오류가 발생했습니다.'
-      emailAvailable.value = false
+    emailError.value = '이메일 중복 확인 중 오류가 발생했습니다.'
+    emailAvailable.value = false
   }
 }
 
