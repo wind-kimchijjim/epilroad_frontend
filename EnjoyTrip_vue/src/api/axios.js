@@ -12,9 +12,9 @@ const api = axios.create({
 const authApi = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 5000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  // headers: {
+  //   'Content-Type': 'application/json',
+  // },
 })
 
 api.interceptors.request.use((config) => {
@@ -49,7 +49,7 @@ authApi.interceptors.response.use(
   async (error) => {
     console.log('[오류 수신 1]: ', error)
     // 401 상태 코드 처리
-    if (error.response.status === 401 && error.response.data.message === 'TOKEN_ERROR') {
+    if (error.response?.status === 401 && error.response.data.message === 'TOKEN_ERROR') {
       console.log('accessToken 만료')
       const originalRequest = error.config
       const memberStore = userMemberStore()

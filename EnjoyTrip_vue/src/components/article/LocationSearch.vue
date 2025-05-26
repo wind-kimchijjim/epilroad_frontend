@@ -1,64 +1,177 @@
 <template>
-  <div>
-    <label class="block text-gray-700 mb-1">장소 검색</label>
-    <div class="flex gap-2 mb-2">
-      <input v-model="query" placeholder="장소를 입력하세요" class="border p-2 rounded w-full" />
-      <button
-        @click="searchLocation"
-        class="w-24 bg-gray-700 text-white px-3 rounded hover:bg-burgundy"
-      >
-        검색
-      </button>
+  <div class="relative">
+
+    <div class="flex gap-2">
+      <input
+        v-model="searchQuery"
+        @input="handleSearch"
+        @focus="showResults = true"
+        placeholder="여행지를 검색하세요"
+        class="border p-2 rounded w-full focus:outline-none focus:ring-2 focus:ring-darkBurgundy focus:border-transparent"
+      />
     </div>
-    <ul v-if="results.length" class="border rounded divide-y">
-      <li
-        v-for="(place, index) in results"
-        :key="index"
-        @click="selectPlace(place)"
-        class="p-2 hover:bg-gray-100 cursor-pointer"
+
+    <!-- 검색 결과 드롭다운 -->
+    <div v-if="showResults && results.length > 0" class="relative">
+      <ul class="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg overflow-y-auto max-h-48">
+        <li
+          v-for="location in results.slice(0, 3)"
+          :key="location.id"
+          @click="selectLocation(location)"
+          class="p-3 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+        >
+          <div class="font-medium">{{ location.name }}</div>
+          <div class="text-sm text-gray-500">{{ location.address }}</div>
+        </li>
+        <!-- <li v-if="results.length > 3" class="p-2 text-center text-sm text-gray-500 bg-gray-50">
+          스크롤하여 더 보기
+        </li> -->
+      </ul>
+    </div>
+
+    <!-- 선택된 장소 표시 -->
+    <div v-if="selectedLocation" class="mt-2 text-sm text-gray-600 flex items-center gap-2">
+      <span>선택된 장소:</span>
+      <span class="font-medium">{{ selectedLocation.name }}</span>
+      <button
+        @click="clearSelection"
+        class="text-red-500 hover:text-red-600 ml-2"
       >
-        {{ place.name }} - {{ place.address }}
-      </li>
-    </ul>
-    <div class="flex flex-wrap gap-2 mt-2">
-      <span
-        v-for="(place, index) in modelValue"
-        :key="index"
-        class="bg-gray-200 rounded-full px-3 py-1 text-sm flex items-center"
-      >
-        {{ place.name }}
-        <button @click="removePlace(index)" class="ml-1 text-red-500">×</button>
-      </span>
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-const props = defineProps(['modelValue'])
+import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { debounce } from 'lodash'
+import api, { authApi } from '@/api/axios'
+
+const props = defineProps({
+  modelValue: {
+    type: Object,
+    default: null
+  },
+  selectedDrama: {
+    type: Object,
+    default: null
+  }
+})
+
 const emit = defineEmits(['update:modelValue'])
 
-const query = ref('')
+const searchQuery = ref('')
 const results = ref([])
+const showResults = ref(false)
+const selectedLocation = ref(props.modelValue)
 
-const searchLocation = async () => {
-  // 실제 프로젝트에선 T-map API 연동 필요
-  const dummy = [
-    { name: '롯데월드', address: '서울 송파구' },
-    { name: '경복궁', address: '서울 종로구' },
-  ]
-  results.value = dummy.filter((p) => p.name.includes(query.value))
+// TMap API 키 설정
+const TMAP_API_KEY = import.meta.env.VITE_TMAP_API_KEY// 실제 API 키로 교체 필요
+
+// 검색어 입력시 API 호출 (디바운스 적용)
+const handleSearch = debounce(async () => {
+  if (searchQuery.value.length < 2) {
+    results.value = []
+    return
+  }
+
+  try {
+    const url =
+      `https://apis.openapi.sk.com/tmap/pois?version=1` +
+      `&searchKeyword=${encodeURIComponent(searchQuery.value)}` +
+      `&resCoordType=WGS84GEO&reqCoordType=WGS84GEO` +
+      `&count=10` +
+      `&searchType=all` +
+      `&appKey=${TMAP_API_KEY}`
+
+    const { data } = await api.get(url)
+    // console.log("장소 검색 요청:", data.searchPoiInfo?.pois?.poi)
+
+    if (data.searchPoiInfo?.pois?.poi) {
+      results.value = data.searchPoiInfo.pois.poi.map(poi => ({
+        id: poi.id,
+        name: poi.name,
+        lat: poi.frontLat,
+        lng: poi.frontLon,
+        address: poi.newAddressList?.newAddress?.[0]?.fullAddressRoad ||
+                poi.upperAddrName + ' ' + poi.middleAddrName,
+        category: poi.middleBizName,
+        phone: poi.telNo
+      }))
+    }
+  } catch (error) {
+    console.error('위치 검색 중 오류 발생:', error)
+    results.value = []
+  }
+}, 300)
+
+// 장소 선택 및 데이터베이스 저장
+const selectLocation = async (location) => {
+  try {
+    // 선택된 장소 데이터베이스에 저장
+    const response = await authApi.post('/attractions', {
+      name: location.name,
+      latitude: location.lat,
+      longitude: location.lng,
+      address: location.address,
+      phoneNumber: location.phone,
+    })
+    console.log("장소 저장 요청:", response)
+    if (response.data.status === "SUCCESS") {
+      const savedLocation = {
+        ...location,
+        attractionId: response.data.data.attractionId
+      }
+
+      selectedLocation.value = savedLocation
+      emit('update:modelValue', savedLocation)
+      searchQuery.value = location.name
+      showResults.value = false
+    }
+  } catch (error) {
+    console.error('장소 저장 중 오류 발생:', error)
+    alert('장소 저장에 실패했습니다.')
+  }
 }
 
-const selectPlace = (place) => {
-  emit('update:modelValue', [...props.modelValue, place])
-  results.value = []
-  query.value = ''
+// 선택 초기화
+const clearSelection = () => {
+  selectedLocation.value = null
+  searchQuery.value = ''
+  emit('update:modelValue', null)
 }
 
-const removePlace = (index) => {
-  const updated = [...props.modelValue]
-  updated.splice(index, 1)
-  emit('update:modelValue', updated)
+// 외부 클릭시 결과창 닫기
+const handleClickOutside = (event) => {
+  if (!event.target.closest('.relative')) {
+    showResults.value = false
+  }
 }
+
+// 컴포넌트 마운트/언마운트시 이벤트 리스너 처리
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
+
+// props 변경 감지
+watch(() => props.modelValue, (newValue) => {
+  selectedLocation.value = newValue
+  if (newValue) {
+    searchQuery.value = newValue.name
+  }
+}, { immediate: true })
 </script>
+
+<style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
+
+.material-symbols-outlined {
+  font-size: 18px;
+  line-height: 1;
+}
+</style>

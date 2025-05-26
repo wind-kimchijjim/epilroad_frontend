@@ -3,21 +3,13 @@
   <section class="mb-16">
     <h2 class="font-bold text-2xl mb-4 text-gray-800">추천 콘텐츠</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-      <a
+      <MediaInfo
         v-for="(content, index) in contents"
         :key="index"
-        href="#"
-        class="group hover:opacity-90 transition-opacity mb-6"
-      >
-        <div class="relative w-full mb-3" style="aspect-ratio: 17/24;">
-          <img
-            :src="content.posterUrl ? content.posterUrl : basicImage"
-            :alt="content.title"
-            class="absolute inset-0 w-full h-full object-cover rounded-lg shadow-md"
-          />
-        </div>
-        <p class="mt-2   text-lg font-bold truncate text-center text-gray-700">{{ content.title }}</p>
-      </a>
+        :mediaId="content.id"
+        :title="content.title"
+        :posterUrl="content.posterUrl"
+      />
     </div>
 
     <!--  더보기 버튼 -->
@@ -40,8 +32,8 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api from '@/api/axios'
+import MediaInfo from '@/components/common/MediaInfo.vue'
 
-const basicImage = '@/assets/mediaImg/mediaBasicImg.jpg'
 const contents = ref([])
 const currentPage = ref(1)
 const isLoading = ref(false)

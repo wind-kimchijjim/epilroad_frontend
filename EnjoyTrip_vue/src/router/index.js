@@ -1,13 +1,18 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
-import MapView from '../views/MapView.vue'
-import LoginView from '../views/LoginView.vue'
-import SignUpView from '../views/SignUpView.vue'
-import ArticleListView from '../views/ArticleListView.vue'
-import ArticleDetailView from '../views/ArticleDetailView.vue'
-import ArticleWriteView from '../views/ArticleWriteView.vue'
-import RouteDetailView from '../views/RouteDetailView.vue'
-import RouteListView from '../views/RouteListView.vue'
+
+import HomeView from '@/views/HomeView.vue'
+import MapView from '@/views/MapView.vue'
+import LoginView from '@/views/LoginView.vue'
+import SignUpView from '@/views/SignUpView.vue'
+import ArticleListView from '@/views/article/ArticleListView.vue'
+import ArticleDetailView from '@/views/article/ArticleDetailView.vue'
+import ArticleWriteView from '@/views/article/ArticleWriteView.vue'
+import ArticleEditView from '@/views/article/ArticleEditView.vue'
+import RouteDetailView from '@/views/RouteDetailView.vue'
+import RouteListView from '@/views/RouteListView.vue'
+import ErrorView from '@/views/ErrorView.vue'
+import { userMemberStore } from '@/stores/members'
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -16,14 +21,11 @@ const router = createRouter({
       name: 'home',
       component: HomeView,
     },
-    // {
-    //   path: '/about',
-    //   name: 'about',
-    //   // route level code-splitting
-    //   // this generates a separate chunk (About.[hash].js) for this route
-    //   // which is lazy-loaded when the route is visited.
-    //   component: () => import('../views/AboutView.vue'),
-    // },
+    {
+      path: '/error',
+      name: 'error',
+      component: ErrorView,
+    },
     {
       path: '/map',
       name: 'map',
@@ -65,7 +67,62 @@ const router = createRouter({
       name: 'route-detail',
       component: RouteDetailView,
     },
+    {
+      path: '/articles/:id/edit',
+      name: 'ArticleEdit',
+      component: ArticleEditView,
+    },
+    {
+      path: '/mypage',
+      name: 'MyPage',
+      component: () => import('@/views/mypage/MyPageView.vue'),
+      children: [
+        {
+          path: '',
+          name: 'MyProfile',
+          component: () => import('@/views/mypage/MyProfileView.vue'),
+        },
+        // {
+        //   path: 'favorite-media',
+        //   name: 'MyFavorites',
+        //   component: () => import('@/views/mypage/MyFavoritesView.vue')
+        // },
+        // {
+        //   path: 'favorite-places',
+        //   name: 'MyPlaces',
+        //   component: () => import('@/views/mypage/MyPlacesView.vue')
+        // },
+        {
+          path: 'profile-edit',
+          name: 'ProfileEdit',
+          component: () => import('@/views/mypage/ProfileEditView.vue'),
+        },
+      ],
+    },
+    // 404 페이지
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: () => ({ path: '/error', query: { type: 'notFound' } }),
+    },
   ],
+})
+
+// 네비게이션 가드
+router.beforeEach((to, from, next) => {
+  const member = userMemberStore()
+
+  // 로그인이 필요한 페이지 목록
+  const authRequired = ['MyPage', 'MyProfile', 'ProfileEdit', 'ArticleWrite', 'ArticleEdit']
+
+  // 현재 로그인 상태 확인 (예시)
+  const isLoggedIn = member.isLoggedIn
+
+  // 로그인이 필요한 페이지에 접근하려 할 때
+  if (authRequired.includes(to.name) && !isLoggedIn) {
+    next({ path: '/login' })
+  } else {
+    next()
+  }
 })
 
 export default router

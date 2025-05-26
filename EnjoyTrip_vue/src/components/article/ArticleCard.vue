@@ -16,20 +16,22 @@
     </div>
 
     <!-- 이미지 -->
-    <img :src="article.imageUrl" alt="썸네일" class="w-32 h-32 object-cover rounded-lg ml-4 mr-4" />
+
+    <img v-if="article.imageUrl" :src="imageUrlS3" alt="썸네일" class="w-32 h-32 object-cover rounded-lg ml-4 mr-4" />
   </div>
 </template>
 
 <script setup>
 import { defineProps } from 'vue'
-
+import { imageStore } from '@/stores/images'
+const image = imageStore();
 const props = defineProps({
   article: {
     type: Object,
     required: true,
   },
 })
-
+const imageUrlS3 = image.imageUrl(props.article.imageUrl)
 const formatDate = (dateString) => {
   const date = new Date(dateString)
   return date.toLocaleDateString('ko-KR', {

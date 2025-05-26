@@ -23,6 +23,7 @@ export const userMemberStore = defineStore('member', () => {
       _tokens.value = res.data
       _isLoggedIn.value = true
       const decoded = jwtDecode(res.data.accessToken)
+      console.log("login decoded", decoded)
       _loginUser.value = { id: decoded.id, name: decoded.name, email: decoded.email }
       localStorage.setItem('accessToken', res.data.accessToken)
       localStorage.setItem('refreshToken', res.data.refreshToken)
@@ -33,6 +34,13 @@ export const userMemberStore = defineStore('member', () => {
       console.log('로그인 실패', e)
       return false
     }
+  }
+  const initLoginUser = () => {
+    _tokens.value.accessToken = null
+      _isLoggedIn.value = false
+      _loginUser.value = {}
+      localStorage.removeItem('accessToken')
+      localStorage.removeItem('refreshToken')
   }
 
   const logout = async () => {
@@ -45,12 +53,7 @@ export const userMemberStore = defineStore('member', () => {
         },
       })
     } finally {
-      _tokens.value.accessToken = null
-      _isLoggedIn.value = false
-      _loginUser.value = {}
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
-
+      initLoginUser();
       router.push({ name: 'home' })
     }
   }
@@ -101,5 +104,6 @@ export const userMemberStore = defineStore('member', () => {
     logout,
     refresh,
     init,
+    initLoginUser
   }
 })

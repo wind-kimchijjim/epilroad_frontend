@@ -13,24 +13,26 @@
           class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-4"
         >
           <div class="max-w-4xl mx-auto text-center">
-            <h1 class="text-white text-3xl md:text-5xl font-bold mb-4 tracking-tight">
+            <h1 class="text-white text-2xl md:text-5xl font-medium mb-4 tracking-tight">
               작품 속 장면 그대로 경험하세요
             </h1>
             <p class="text-gray-200 text-xl md:text-2xl mb-10">
               당신이 사랑하는 영화와 드라마의 촬영지를 찾아보세요
             </p>
             <div class="relative max-w-2xl mx-auto">
-              <div class="flex w-full">
-                <div
-                  class="flex items-center bg-white border border-gray-300 rounded-lg p-4 w-full shadow-lg"
+              <div class="flex items-center bg-white border border-gray-300 rounded-lg p-4 w-full shadow-lg">
+                <span class="material-symbols-outlined text-gray-500 mr-3 text-3xl">search</span>
+                <DramaSearch
+                  v-model="selectedMedia"
+                  placeholder="영화 / 드라마를 검색해 주세요"
+                  inputClass="w-full outline-none text-xl"
+                />
+                <button
+                  @click="handleSearch"
+                  class="ml-4 px-5 py-2.5 min-w-[70px] text-center bg-white border border-gray-400 text-gray-800 text-base rounded-md hover:bg-gray-100 transition-colors"
                 >
-                  <span class="material-symbols-outlined text-gray-500 mr-3 text-3xl">search</span>
-                  <input
-                    type="text"
-                    placeholder="영화 / 드라마를 검색해 주세요"
-                    class="w-full outline-none text-xl"
-                  />
-                </div>
+                  검색
+                </button>
               </div>
             </div>
           </div>
@@ -78,8 +80,35 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import RecommendContent from '@/components/mainpage/RecommendContent.vue'
+import DramaSearch from '@/components/article/DramaSearch.vue'
 // import TheNavigation from '@/components/common/TheNavigation.vue'
+
+const router = useRouter()
+const selectedMedia = ref(null)
+
+const handleSearch = () => {
+  if (selectedMedia.value) {
+    // 선택된 드라마/영화가 있을 경우 해당 드라마 검색하는 지도 페이지로 이동
+    // router.push({
+    //   name: 'ArticleList',
+    //   query: {
+    //     mediaId: selectedMedia.value.id,
+    //     mediaTitle: selectedMedia.value.title
+    //   }
+    // })
+  }
+}
+
+// 선택된 미디어가 변경될 때 처리할 로직 (예: 콘솔 출력 또는 다른 작업)
+// watch(selectedMedia, (newValue) => {
+//   if (newValue) {
+//     console.log('Selected Media in HomeView:', newValue)
+//     // 예: 검색 결과 페이지로 이동하거나, 선택된 아이템으로 다른 UI를 업데이트
+//   }
+// })
 </script>
 
 <style>
