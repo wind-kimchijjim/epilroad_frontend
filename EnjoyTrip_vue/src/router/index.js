@@ -6,6 +6,8 @@ import SignUpView from '../views/SignUpView.vue'
 import ArticleListView from '../views/ArticleListView.vue'
 import ArticleDetailView from '../views/ArticleDetailView.vue'
 import ArticleWriteView from '../views/ArticleWriteView.vue'
+import RouteDetailView from '../views/RouteDetailView.vue'
+import RouteListView from '../views/RouteListView.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -52,6 +54,16 @@ const router = createRouter({
       path: '/articles/write',
       name: 'ArticleWrite',
       component: ArticleWriteView,
+    },
+    {
+      path: '/routes',
+      name: 'route-list',
+      component: RouteListView,
+    },
+    {
+      path: '/routes/:id',
+      name: 'route-detail',
+      component: RouteDetailView,
     },
   ],
 })
