@@ -1,7 +1,7 @@
-<!-- 경로 패널 컴포넌트 -->
 <script setup>
 /* global Tmapv2 */
 import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { authApi } from '@/api/axios'
 
 const props = defineProps({
   isOpen: {
@@ -21,8 +21,8 @@ const emit = defineEmits([
 // 경로 관련 상태
 const isRouteListView = ref(true)
 const isEditMode = ref(false)
-const routeName = ref('')
-const routeMemo = ref('')
+const routeTitle = ref('')
+const routeDescription = ref('')
 const routePlaces = ref([])
 const routeNotes = ref({})
 const savedRoutes = ref([])
@@ -30,6 +30,8 @@ const selectedRouteId = ref(null)
 const miniMap = ref(null)
 const miniMapContainer = ref(null)
 const hasUnsavedChanges = ref(false)
+
+const visitDate = ref(new Date().toISOString().slice(0, 10)) // 기본값: 오늘
 
 // 미니맵 초기화 함수
 const initMiniMap = () => {
@@ -86,10 +88,32 @@ watch(
   },
 )
 
+const formatDate = (dateStr) => {
+  if (!dateStr) return ''
+  const date = new Date(dateStr)
+  if (isNaN(date.getTime())) return ''
+
+  const year = date.getFullYear()
+  const month = date.getMonth() + 1
+  const day = date.getDate()
+
+  return `${year}. ${month}. ${day}.`
+}
+
 // 경로 목록 불러오기
-const loadSavedRoutes = () => {
-  const routes = JSON.parse(localStorage.getItem('savedRoutes') || '[]')
-  savedRoutes.value = routes.sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+const loadSavedRoutes = async () => {
+  try {
+    const response = await authApi.get('/routes')
+    console.log('response : ', response)
+    const routes = response.data.data.routeList || []
+    console.log('routes : ', routes)
+
+    // 가장 최근 순으로 정렬
+    savedRoutes.value = routes.sort((a, b) => b.id - a.id)
+  } catch (error) {
+    console.error('경로 목록 불러오기 실패:', error)
+    alert('경로 목록을 불러오는 데 실패했습니다.')
+  }
 }
 
 // 뒤로가기 처리
@@ -106,8 +130,8 @@ const handleBack = () => {
     // 원래 데이터로 복원
     const route = savedRoutes.value.find((r) => r.id === selectedRouteId.value)
     if (route) {
-      routeName.value = route.name
-      routeMemo.value = route.memo || ''
+      routeTitle.value = route.title
+      routeDescription.value = route.description || ''
       routePlaces.value = route.places || []
       routeNotes.value = (route.places || []).reduce((acc, place) => {
         acc[place.id] = place.note || ''
@@ -135,8 +159,8 @@ const cancelEdit = () => {
   // 원래 데이터로 복원
   const route = savedRoutes.value.find((r) => r.id === selectedRouteId.value)
   if (route) {
-    routeName.value = route.name
-    routeMemo.value = route.memo || ''
+    routeTitle.value = route.title
+    routeDescription.value = route.description || ''
     routePlaces.value = route.places || []
     routeNotes.value = (route.places || []).reduce((acc, place) => {
       acc[place.id] = place.note || ''
@@ -152,20 +176,54 @@ const cancelEdit = () => {
   // 목록으로 돌아가기
   backToRouteList()
 }
-
+// const viewRoute = (route) => {
+//   selectedRouteId.value = route.id
+//   isRouteListView.value = false
+//   isEditMode.value = false
+//   routeTitle.value = route.title
+//   routeDescription.value = route.description || ''
+//   routePlaces.value = route.places || []
+//   routeNotes.value = (route.places || []).reduce((acc, place) => {
+//     acc[place.id] = place.note || ''
+//     return acc
+//   }, {})
+//   updateMiniMap()
+// }
 // 경로 보기 모드 전환
-const viewRoute = (route) => {
-  selectedRouteId.value = route.id
-  isRouteListView.value = false
-  isEditMode.value = false
-  routeName.value = route.name
-  routeMemo.value = route.memo || ''
-  routePlaces.value = route.places || []
-  routeNotes.value = (route.places || []).reduce((acc, place) => {
-    acc[place.id] = place.note || ''
-    return acc
-  }, {})
-  updateMiniMap()
+const viewRoute = async (route) => {
+  try {
+    const res = await authApi.get(`/routes/${route.id}`)
+    const routeData = res.data.data.route
+
+    selectedRouteId.value = routeData.id
+    isRouteListView.value = false
+    isEditMode.value = false
+    routeTitle.value = routeData.title || ''
+    routeDescription.value = routeData.description || ''
+    visitDate.value = routeData.visitDate || new Date().toISOString().slice(0, 10)
+    // spots를 places로 변환
+    routePlaces.value = (routeData.spots || []).map((spot) => ({
+      id: spot.id,
+      name: spot.name,
+      address: spot.address,
+      lat: spot.latitude,
+      lon: spot.longitude,
+      note: spot.note,
+      attractionId: spot.attractionId,
+      visitOrder: spot.visitOrder,
+      // 필요시 추가 필드
+    }))
+    // 장소별 메모
+    routeNotes.value = (routeData.spots || []).reduce((acc, spot) => {
+      acc[spot.id] = spot.note || ''
+      return acc
+    }, {})
+
+    updateMiniMap()
+  } catch (err) {
+    console.error('경로 상세 조회 실패:', err)
+    alert('경로 상세 정보를 불러오는 데 실패했습니다.')
+  }
 }
 
 // 수정 모드로 전환
@@ -311,22 +369,48 @@ const backToRouteList = () => {
   isRouteListView.value = true
   isEditMode.value = false
   selectedRouteId.value = null
-  routeName.value = ''
-  routeMemo.value = ''
+  routeTitle.value = ''
+  routeDescription.value = ''
   routePlaces.value = []
   routeNotes.value = {}
 }
 
 // 새 경로 생성 모드로 전환
 const createNewRoute = (route) => {
-  selectedRouteId.value = route.id
+  selectedRouteId.value = route.id || Date.now()
   isRouteListView.value = false
   isEditMode.value = true
-  routeName.value = route.name
-  routeMemo.value = route.memo || ''
+
+  if (!routeTitle.value?.trim() && route.title) {
+    routeTitle.value = route.title
+  }
+  if (!routeDescription.value?.trim() && route.description) {
+    routeDescription.value = route.description
+  }
+
+  visitDate.value = new Date().toISOString().slice(0, 10)
+
   routePlaces.value = route.places || []
-  routeNotes.value = {}
+
+  // 기존 메모 유지: 이미 있는 place.id의 note는 유지
+  const updatedNotes = {}
+  for (const place of routePlaces.value) {
+    updatedNotes[place.id] = routeNotes.value[place.id] || ''
+  }
+  routeNotes.value = updatedNotes
+
   updateMiniMap()
+}
+
+const getCurrentRoute = () => {
+  return {
+    id: selectedRouteId.value,
+    title: routeTitle.value,
+    description: routeDescription.value,
+    visitDate: visitDate.value,
+    places: routePlaces.value,
+    notes: routeNotes.value,
+  }
 }
 
 // 경로 수정 모드로 전환
@@ -334,8 +418,9 @@ const editRoute = (route) => {
   selectedRouteId.value = route.id
   isRouteListView.value = false
   isEditMode.value = true
-  routeName.value = route.name
-  routeMemo.value = route.memo || ''
+  routeTitle.value = route.title
+  routeDescription.value = route.description || ''
+  visitDate.value = route.visitDate || new Date().toISOString().slice(0, 10)
   routePlaces.value = route.places || []
   routeNotes.value = (route.places || []).reduce((acc, place) => {
     acc[place.id] = place.note || ''
@@ -345,54 +430,90 @@ const editRoute = (route) => {
 }
 
 // 경로 저장
-const saveRoute = () => {
-  if (!routeName.value.trim()) {
+const saveRoute = async () => {
+  if (!routeTitle.value.trim()) {
     alert('경로 이름을 입력해주세요.')
     return
   }
 
-  const routeData = {
-    id: selectedRouteId.value || Date.now(),
-    name: routeName.value,
-    memo: routeMemo.value,
-    places: routePlaces.value.map((place, index) => ({
-      ...place,
-      order: index + 1,
-      note: routeNotes.value[place.id] || '',
-    })),
-    savedAt: new Date().toISOString(),
+  if (!confirm('해당 경로를 저장하시겠습니까?')) return
+
+  try {
+    const response = await authApi.post('/routes', {
+      title: routeTitle.value,
+      description: routeDescription.value,
+      visitDate: visitDate.value,
+    })
+
+    const routeId = response.data.data?.routeId
+    console.log('생성된 routeId:', routeId)
+    for (const [index, place] of routePlaces.value.entries()) {
+      if (place.attractionId) {
+        // 촬영지
+        await authApi.post(`/routes/${routeId}/spots/${place.attractionId}`, {
+          note: place.note || '',
+          visitOrder: index + 1, // 🔥 순서 명시
+        })
+      } else {
+        await authApi.post(`/routes/${routeId}/spots`, {
+          spot: {
+            note: routeNotes.value[place.id] || '',
+            visitOrder: index + 1, // 🔥 순서 명시
+          },
+          attraction: {
+            name: place.name,
+            address: place.address,
+            latitude: place.lat,
+            longitude: place.lon,
+            description: place.description || '',
+            phoneNumber: place.tel || '',
+            mediaId: null,
+            breakTime: place.breakTime || '',
+            holiday: place.holiday || '',
+          },
+        })
+      }
+    }
+
+    alert('경로가 등록되었습니다.')
+
+    // 저장 후 수정 모드 종료 → 보기 모드 유지
+    isEditMode.value = false
+    hasUnsavedChanges.value = false
+
+    // 목록 갱신
+    await loadSavedRoutes()
+
+    // 새로 등록된 경로 ID를 기반으로 다시 보기 상태로 진입
+    const newId = response.data.data?.id
+    const saved = savedRoutes.value.find((r) => r.id === newId)
+    if (saved) {
+      viewRoute(saved)
+    }
+
+    emit('route-saved')
+  } catch (err) {
+    console.error('경로 등록 실패:', err)
+    alert('등록에 실패했습니다.')
   }
-
-  const routes = [...savedRoutes.value]
-  const existingIndex = routes.findIndex((r) => r.id === routeData.id)
-
-  if (existingIndex > -1) {
-    routes[existingIndex] = routeData
-  } else {
-    routes.unshift(routeData)
-  }
-
-  savedRoutes.value = routes
-  localStorage.setItem('savedRoutes', JSON.stringify(routes))
-  hasUnsavedChanges.value = false
-
-  // 저장 완료 이벤트 발생
-  emit('route-saved')
-
-  // 저장 후 목록으로 돌아가기
-  backToRouteList()
 }
 
 // 경로 삭제
-const deleteRoute = (routeId) => {
+const deleteRoute = async (routeId) => {
   if (!confirm('정말로 이 경로를 삭제하시겠습니까?')) return
 
-  const routes = savedRoutes.value.filter((r) => r.id !== routeId)
-  savedRoutes.value = routes
-  localStorage.setItem('savedRoutes', JSON.stringify(routes))
+  try {
+    await authApi.delete(`/routes/${routeId}`) // ✅ API 호출
 
-  // 삭제 후 목록으로 돌아가기
-  backToRouteList()
+    // 프론트엔드에서 목록 갱신
+    savedRoutes.value = savedRoutes.value.filter((r) => r.id !== routeId)
+
+    alert('경로가 삭제되었습니다.')
+    backToRouteList()
+  } catch (error) {
+    console.error('경로 삭제 실패:', error)
+    alert('경로 삭제에 실패했습니다.')
+  }
 }
 
 // 장소 삭제
@@ -424,7 +545,7 @@ const viewPlaceDetail = (place) => {
 
 // 메모 변경 감지
 watch(
-  [routeName, routeMemo, routePlaces, routeNotes],
+  [routeTitle, routeDescription, routePlaces, routeNotes],
   () => {
     hasUnsavedChanges.value = true
   },
@@ -442,6 +563,7 @@ defineExpose({
   editRoute,
   isInEditMode,
   backToRouteList,
+  getCurrentRoute,
 })
 </script>
 
@@ -480,12 +602,16 @@ defineExpose({
           class="p-4 border rounded-lg mb-3 hover:bg-gray-50 cursor-pointer"
           @click="viewRoute(route)"
         >
-          <h3 class="font-medium">{{ route.name }}</h3>
-          <p class="text-sm text-gray-500 mt-1">
-            {{ new Date(route.savedAt).toLocaleDateString() }}
+          <h3 class="font-medium truncate w-full whitespace-nowrap overflow-hidden text-ellipsis">
+            {{ route.title }}
+          </h3>
+          <p v-if="route.description" class="text-sm text-gray-500 truncate mt-1">
+            {{ route.description }}
           </p>
-          <p class="text-sm text-gray-500">{{ route.places?.length || 0 }}개의 장소</p>
-          <p v-if="route.memo" class="text-sm text-gray-500 truncate mt-1">{{ route.memo }}</p>
+          <div class="flex justify-between text-sm text-gray-500 mt-1">
+            <span>{{ formatDate(route.visitDate) }}</span>
+            <span>{{ route.places?.length || 0 }}개의 장소</span>
+          </div>
         </div>
       </div>
     </template>
@@ -532,22 +658,42 @@ defineExpose({
         <div>
           <input
             v-if="isEditMode"
-            v-model="routeName"
+            v-model="routeTitle"
             type="text"
             placeholder="경로 이름을 입력하세요"
             class="w-full p-2 border rounded font-bold"
           />
-          <h3 v-else class="font-bold">{{ routeName }}</h3>
+          <h3 v-else class="font-bold mb-2">{{ routeTitle }}</h3>
 
           <!-- 메모 입력 -->
           <textarea
             v-if="isEditMode"
-            v-model="routeMemo"
+            v-model="routeDescription"
             placeholder="경로에 대한 메모를 입력하세요"
             class="w-full mt-2 p-2 border rounded text-sm resize-none"
             rows="2"
           ></textarea>
-          <p v-else-if="routeMemo" class="text-sm text-gray-500 mt-1">{{ routeMemo }}</p>
+          <p v-else-if="routeDescription" class="text-sm mt-1">
+            {{ routeDescription }}
+          </p>
+        </div>
+
+        <!-- 방문일 입력 -->
+        <div class="mt-2 flex items-center gap-2 text-gray-500">
+          <span class="text-sm whitespace-nowrap">방문일</span>
+
+          <template v-if="isEditMode">
+            <input
+              id="visit-date"
+              type="date"
+              v-model="visitDate"
+              class="flex-1 p-2 border rounded text-sm text-black"
+              :max="new Date().toISOString().slice(0, 10)"
+            />
+          </template>
+          <template v-else>
+            <span class="text-sm">{{ formatDate(visitDate) }}</span>
+          </template>
         </div>
       </div>
 

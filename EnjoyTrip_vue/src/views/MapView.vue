@@ -1,13 +1,10 @@
 <script setup>
 /* global Tmapv2 */
 import { ref, onMounted, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import api from '@/api/axios'
 import RoutePanel from '@/components/route/RoutePanel.vue'
 import RouteSelectModal from '@/components/route/RouteSelectModal.vue'
 import CurrentLocationIcon from '@/components/icons/CurrentLocationIcon.vue'
-
-const router = useRouter()
 
 const mapContainer = ref(null)
 const map = ref(null)
@@ -434,11 +431,6 @@ const moveToPlace = async (place, fromRoutePanel = false) => {
         title: place.name,
       })
       markers.value.push(marker)
-
-      // 장소의 좋아요 상태 조회
-      if (place.attractionId) {
-        await checkFavoriteAttractionStatus(place.attractionId)
-      }
     }
     return
   }
@@ -447,9 +439,6 @@ const moveToPlace = async (place, fromRoutePanel = false) => {
     selectedPlace.value = place
     detailPanelOpen.value = false
     placeDetail.value = null
-
-    // 콘텐츠의 좋아요 상태 조회
-    await checkFavoriteMediaStatus(place.id)
 
     try {
       const res = await api.get(`/attractions/media/${place.id}`)
@@ -668,19 +657,78 @@ const getSavedRoutes = () => {
   return JSON.parse(localStorage.getItem('savedRoutes') || '[]')
 }
 
+const getCurrentlyEditingRoute = () => {
+  return routePanelRef.value?.getCurrentRoute?.()
+}
+
 // 경로에 장소 추가
+// const addToRoute = (place) => {
+//   placeToAdd.value = place
+//   // 선택된 경로가 있고 RoutePanel이 수정 모드인 경우
+//   if (selectedRouteForAdd.value && routePanelRef.value?.isInEditMode()) {
+//     // 바로 추가
+//     handleAddPlaceToRoute(selectedRouteForAdd.value, place)
+//     routePanelOpen.value = true
+//   } else {
+//     // 없으면 모달 열기
+//     routeSelectModalOpen.value = true
+//     routePanelOpen.value = true
+//   }
+// }
+// const addToRoute = (place) => {
+//   console.log('현재 수정모드?', routePanelRef.value?.isInEditMode())
+//   console.log('선택된 경로:', selectedRouteForAdd.value)
+
+//   placeToAdd.value = place
+
+//   const isEditing =
+//     selectedRouteForAdd.value && routePanelRef.value && routePanelRef.value.isInEditMode()
+
+//   if (isEditing) {
+//     handleAddPlaceToRoute(selectedRouteForAdd.value, place)
+//   } else {
+//     routeSelectModalOpen.value = true
+//   }
+
+//   routePanelOpen.value = true
+// }
+// const addToRoute = (place) => {
+//   placeToAdd.value = place
+
+//   const isEditing = routePanelRef.value?.isInEditMode?.()
+
+//   if (isEditing) {
+//     handleAddPlaceToRoute(selectedRouteForAdd.value, place)
+//   } else {
+//     routeSelectModalOpen.value = true
+//   }
+
+//   routePanelOpen.value = true
+// }
+// const addToRoute = (place) => {
+//   placeToAdd.value = place
+
+//   // 수정 모드인 경우 모달 없이 바로 추가
+//   if (routePanelRef.value?.isInEditMode?.()) {
+//     handleAddPlaceToRoute(selectedRouteForAdd.value ?? getCurrentlyEditingRoute(), place)
+//   } else {
+//     routeSelectModalOpen.value = true
+//   }
+
+//   routePanelOpen.value = true
+// }
 const addToRoute = (place) => {
   placeToAdd.value = place
-  // 선택된 경로가 있고 RoutePanel이 수정 모드인 경우
-  if (selectedRouteForAdd.value && routePanelRef.value?.isInEditMode()) {
-    // 바로 추가
-    handleAddPlaceToRoute(selectedRouteForAdd.value, place)
-    routePanelOpen.value = true
+
+  const isEditing = routePanelRef.value?.isInEditMode?.()
+
+  if (isEditing) {
+    handleAddPlaceToRoute(selectedRouteForAdd.value ?? getCurrentlyEditingRoute(), place)
   } else {
-    // 없으면 모달 열기
     routeSelectModalOpen.value = true
-    routePanelOpen.value = true
   }
+
+  routePanelOpen.value = true
 }
 
 // 새 경로 생성 시
@@ -776,220 +824,14 @@ const setMapBounds = (bounds) => {
   if (!map.value) return
   map.value.fitBounds(bounds)
 }
-
-// 인증 상태 확인
-const checkAuth = () => {
-  const token = localStorage.getItem('accessToken')
-  return !!token
-}
-
-// 저장 목록 패널 열기 (인증 체크 추가)
-const openFavoriteList = async (type) => {
-  if (!checkAuth()) {
-    if (confirm('로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?')) {
-      router.push('/login')
-    }
-    return
-  }
-
-  favoriteListType.value = type
-  favoriteListOpen.value = true
-
-  if (type === 'media') {
-    await getFavoriteMedias()
-  } else if (type === 'attraction') {
-    await getFavoriteAttractions()
-  }
-}
-
-// 저장된 콘텐츠 목록 조회
-const getFavoriteMedias = async () => {
-  try {
-    isFavoriteLoading.value = true
-    const response = await api.get('/media/favorite')
-    favoriteMedias.value = response.data.data.mediaList || []
-  } catch (error) {
-    console.error('저장된 콘텐츠 목록 조회 실패:', error)
-    favoriteMedias.value = []
-  } finally {
-    isFavoriteLoading.value = false
-  }
-}
-
-// 저장된 촬영지 목록 조회
-const getFavoriteAttractions = async () => {
-  try {
-    isFavoriteLoading.value = true
-    const response = await api.get('/attractions/favorite')
-    favoriteAttractions.value = response.data.data.attractionList || []
-  } catch (error) {
-    console.error('저장된 촬영지 목록 조회 실패:', error)
-    favoriteAttractions.value = []
-  } finally {
-    isFavoriteLoading.value = false
-  }
-}
-
-// 저장 목록에서 항목 선택
-const selectFavoriteItem = async (item) => {
-  if (favoriteListType.value === 'media') {
-    searchType.value = 'media'
-    await moveToPlace(item)
-  } else {
-    searchType.value = 'place'
-    await moveToPlace({
-      ...item,
-      lat: item.latitude,
-      lon: item.longitude,
-    })
-  }
-  favoriteListOpen.value = false
-}
-
-// 홈으로 돌아가기
-const backToHome = () => {
-  searchType.value = 'media'
-  keyword.value = ''
-  selectedPlace.value = null
-  detailPanelOpen.value = false
-  placeDetail.value = null
-  attractions.value = []
-  places.value = []
-  markers.value.forEach((marker) => marker.setMap(null))
-  markers.value = []
-}
-
-// 콘텐츠 좋아요 토글 (인증 체크 추가)
-const toggleFavoriteMedia = async (mediaId) => {
-  if (!checkAuth()) {
-    if (confirm('로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?')) {
-      router.push('/login')
-    }
-    return
-  }
-
-  try {
-    if (isFavoriteMedia.value) {
-      await api.delete(`/media/${mediaId}`)
-      isFavoriteMedia.value = false
-    } else {
-      await api.post(`/media/${mediaId}/favorite`)
-      isFavoriteMedia.value = true
-    }
-  } catch (error) {
-    console.error('콘텐츠 좋아요 처리 실패:', error)
-  }
-}
-
-// 장소 좋아요 토글 (인증 체크 추가)
-const toggleFavoriteAttraction = async (attractionId) => {
-  if (!checkAuth()) {
-    if (confirm('로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?')) {
-      router.push('/login')
-    }
-    return
-  }
-
-  try {
-    if (isFavoriteAttraction.value) {
-      await api.delete(`/attractions/${attractionId}/favorite`)
-      isFavoriteAttraction.value = false
-    } else {
-      await api.post(`/attractions/${attractionId}/favorite`)
-      isFavoriteAttraction.value = true
-    }
-  } catch (error) {
-    console.error('장소 좋아요 처리 실패:', error)
-  }
-}
-
-// 콘텐츠 좋아요 상태 조회 (인증 체크 추가)
-const checkFavoriteMediaStatus = async (mediaId) => {
-  if (!checkAuth()) {
-    isFavoriteMedia.value = false
-    return
-  }
-
-  try {
-    const response = await api.get(`/media/${mediaId}/favorite`)
-    isFavoriteMedia.value = response.data.data.isFavorite
-  } catch (error) {
-    console.error('콘텐츠 좋아요 상태 조회 실패:', error)
-    isFavoriteMedia.value = false
-  }
-}
-
-// 장소 좋아요 상태 조회 (인증 체크 추가)
-const checkFavoriteAttractionStatus = async (attractionId) => {
-  if (!checkAuth()) {
-    isFavoriteAttraction.value = false
-    return
-  }
-
-  try {
-    const response = await api.get(`/attractions/${attractionId}/favorite`)
-    isFavoriteAttraction.value = response.data.data.isFavorite
-  } catch (error) {
-    console.error('장소 좋아요 상태 조회 실패:', error)
-    isFavoriteAttraction.value = false
-  }
-}
 </script>
 
 <template>
-  <div class="flex relative overflow-x-hidden" :style="{ height: 'calc(100vh - 80px)' }">
-    <!-- 좌측 고정 네비게이션 바 -->
-    <div class="w-16 bg-gray-200 text-black flex flex-col items-center py-4 space-y-6">
-      <button title="홈" @click="backToHome" class="p-2 hover:bg-gray-300 rounded-full">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-          />
-        </svg>
-      </button>
-      <button
-        title="작품저장"
-        @click="openFavoriteList('media')"
-        class="p-2 hover:bg-gray-300 rounded-full"
-      >
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"
-          />
-        </svg>
-      </button>
-      <button
-        title="촬영지저장"
-        @click="openFavoriteList('attraction')"
-        class="p-2 hover:bg-gray-300 rounded-full"
-      >
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-          />
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-          />
-        </svg>
-      </button>
-    </div>
-
+  <div class="flex relative overflow-x-hidden bg-gray-50" :style="{ height: 'calc(100vh - 80px)' }">
     <!-- 검색 패널 -->
     <div class="basis-[18%] min-w-[280px] flex flex-col border-r relative overflow-hidden z-50">
       <!-- 검색창 -->
-      <div class="p-4 pb-2 shadow-sm bg-white font-bold">
+      <div class="p-4 pb-2 shadow-sm font-bold">
         <div v-if="!selectedPlace || searchType !== 'media'" class="flex items-center space-x-2">
           <select v-model="searchType" class="w-22 p-2 border rounded-sm shrink-0">
             <option value="media" selected>콘텐츠</option>
