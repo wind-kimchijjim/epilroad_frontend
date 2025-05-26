@@ -17,14 +17,11 @@
       <!-- 장소 검색 -->
       <div>
         <label class="block text-gray-700 mb-1">여행지 검색</label>
-        <LocationSearch
-          v-model="form.location"
-          :selectedDrama="form.selectedDrama"
-        />
+        <LocationSearch v-model="form.location" :selectedDrama="form.selectedDrama" />
       </div>
 
       <!-- 이미지 업로더 -->
-      <ImageUploader v-model:initialImage="form.imageUrl"/>
+      <ImageUploader v-model:initialImage="form.imageUrl" v-model:image="form.image" />
 
       <!-- 별점 -->
       <div class="mb-4">
@@ -72,7 +69,7 @@ import ContentEditor from '@/components/article/ContentEditor.vue'
 import ImageUploader from '@/components/article/ImageUploader.vue'
 import DramaSearch from '@/components/article/DramaSearch.vue'
 import LocationSearch from '@/components/article/LocationSearch.vue'
-import api, {authApi} from '@/api/axios'
+import api, { authApi } from '@/api/axios'
 
 const route = useRoute()
 const router = useRouter()
@@ -83,8 +80,8 @@ const form = reactive({
   content: '',
   image: null,
   imageUrl: '',
-  selectedDrama: null,  // { id: number, title: string }
-  location: null,       // { id, name, lat, lng, address, attractionId }
+  selectedDrama: null, // { id: number, title: string }
+  location: null, // { id, name, lat, lng, address, attractionId }
   rating: 0,
 })
 
@@ -97,7 +94,7 @@ const isFormValid = computed(() => {
 const requestArticle = async () => {
   try {
     const response = await api.get(`/articles/${articleId}`)
-    console.log("기존 게시글 데이터: " , response)
+    console.log('기존 게시글 데이터: ', response)
     if (response.data.status === 'SUCCESS') {
       const article = response.data.data.article
       form.title = article.title
@@ -110,7 +107,7 @@ const requestArticle = async () => {
         form.selectedDrama = {
           id: article.mediaId,
           title: article.mediaTitle,
-          posterUrl: article.posterUrl
+          posterUrl: article.posterUrl,
         }
       }
 
@@ -121,7 +118,7 @@ const requestArticle = async () => {
           name: article.attraction,
           address: article.attraction.address,
           lat: article.attraction.latitude,
-          lng: article.attraction.longitude
+          lng: article.attraction.longitude,
         }
       }
     }
@@ -142,9 +139,7 @@ const articleInfo = () => {
     rating: form.rating,
     imageUrl: form.imageUrl,
   }
-  formData.append('article', new Blob(
-    [JSON.stringify(article)], { type: 'application/json' }
-  ))
+  formData.append('article', new Blob([JSON.stringify(article)], { type: 'application/json' }))
   if (form.image) {
     formData.append('image', form.image)
   }
@@ -159,14 +154,15 @@ const submitEdit = async () => {
 
   try {
     const formData = articleInfo()
+    // console.log('formData', formData)
+    // console.log('form.image', form.image)
+    // console.log('form.imageUrl', form.imageUrl)
     const res = await authApi.patch(`/articles/${articleId}`, formData)
+    console.log('게시물 수정 응답:', res)
 
-    if (res.status === 200) {
+    if (res.status === 201) {
       console.log('게시물 수정 성공:', res)
-      router.push({
-        name: 'ArticleDetail',
-        params: { id: articleId }
-      })
+      router.push(`/articles/${articleId}`)
     }
   } catch (error) {
     console.error('게시물 수정 실패:', error)

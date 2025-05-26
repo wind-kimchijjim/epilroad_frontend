@@ -8,6 +8,6 @@ export const imageStore = defineStore('image', () => {
   }
 
   return {
-    imageUrl
+    imageUrl,
   }
 })
