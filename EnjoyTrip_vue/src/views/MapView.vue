@@ -476,7 +476,9 @@ const moveToPlace = async (place, fromRoutePanel = false) => {
 
       // 마커가 있으면 전체가 보이도록 지도 조정
       if (!bounds.isEmpty()) {
-        map.value.fitBounds(bounds)
+        map.value.fitBounds(bounds, {
+          padding: 100,
+        })
       }
     } catch (err) {
       console.error('촬영지 목록 불러오기 실패:', err)
@@ -743,13 +745,6 @@ const handleCreateNewRoute = () => {
   // 경로 패널 열고 새 경로 생성 모드로 전환
   routePanelOpen.value = true
   routePanelRef.value?.createNewRoute(newRoute)
-
-  // 장소가 있으면 추가 (setTimeout으로 지연 실행)
-  if (placeToAdd.value) {
-    setTimeout(() => {
-      handleAddPlaceToRoute(newRoute, placeToAdd.value)
-    }, 100)
-  }
 }
 
 // 실제로 경로에 장소 추가하는 함수
@@ -821,7 +816,9 @@ const routePanelRef = ref(null)
 // 지도 영역 설정
 const setMapBounds = (bounds) => {
   if (!map.value) return
-  map.value.fitBounds(bounds)
+  map.value.fitBounds(bounds, {
+    padding: 100,
+  })
 }
 </script>
 
