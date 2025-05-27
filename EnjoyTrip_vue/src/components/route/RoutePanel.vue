@@ -113,7 +113,6 @@ const loadSavedRoutes = async () => {
     savedRoutes.value = routes.sort((a, b) => b.id - a.id)
   } catch (error) {
     console.error('경로 목록 불러오기 실패:', error)
-    alert('경로 목록을 불러오는 데 실패했습니다.')
   }
 }
 
@@ -685,7 +684,6 @@ defineExpose({
               type="date"
               v-model="visitDate"
               class="flex-1 p-2 border rounded text-sm text-black"
-              :max="new Date().toISOString().slice(0, 10)"
             />
           </template>
           <template v-else>
