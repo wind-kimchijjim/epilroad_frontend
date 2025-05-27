@@ -166,6 +166,21 @@ const cancelEdit = async () => {
   emit('route-edit-cancelled')
 }
 
+const viewRouteDirect = (route) => {
+  selectedRouteId.value = route.id
+  isRouteListView.value = false
+  isEditMode.value = false
+  routeTitle.value = route.title || ''
+  routeDescription.value = route.description || ''
+  visitDate.value = route.visitDate || new Date().toISOString().slice(0, 10)
+  routePlaces.value = route.places || []
+  routeNotes.value = (route.places || []).reduce((acc, place) => {
+    acc[place.id] = place.note || ''
+    return acc
+  }, {})
+  updateMiniMap()
+}
+
 // 경로 보기 모드 전환
 const viewRoute = async (route) => {
   try {
@@ -248,7 +263,7 @@ const updateMiniMap = async () => {
   miniMapMarkers.value = []
 
   // 마커 생성
-  routePlaces.value.forEach((place, index) => {
+  routePlaces.value.forEach((place) => {
     console.log('place : ', place)
     if (!place.lat || !place.lon || isNaN(place.lat) || isNaN(place.lon)) {
       console.log('place is not valid')
@@ -263,17 +278,12 @@ const updateMiniMap = async () => {
       map: miniMap.value,
       title: String(place.name || ''),
       zIndex: 10,
-      label: {
-        text: (index + 1).toString(),
-        color:
-          index === 0 ? '#ff0000' : index === routePlaces.value.length - 1 ? '#0000ff' : '#ffffff',
-        fontWeight: 'bold',
-        fontSize: '12px',
-      },
     })
 
     miniMapMarkers.value.push(marker)
   })
+
+  miniMap.value.markers = miniMapMarkers.value
 
   // 경로 API 호출을 위한 데이터 준비
   if (routePlaces.value.length >= 2) {
@@ -414,7 +424,7 @@ const editRoute = (route) => {
 
 // 경로 저장
 const saveRoute = async () => {
-  if (!routeTitle.value?.trim()) {
+  if (!routeTitle.value || !routeTitle.value.trim()) {
     alert('경로 이름을 입력해주세요.')
     return
   }
@@ -422,31 +432,19 @@ const saveRoute = async () => {
   if (!confirm('해당 경로를 저장하시겠습니까?')) return
 
   try {
-    let routeId = selectedRouteId.value
-    let isNewRoute = !savedRoutes.value.some((r) => r.id === routeId)
+    const response = await authApi.post('/routes', {
+      title: routeTitle.value,
+      description: routeDescription.value,
+      visitDate: visitDate.value,
+    })
 
-    // 🔷 1. 새 경로인 경우 → POST
-    if (isNewRoute) {
-      const response = await authApi.post('/routes', {
-        title: routeTitle.value,
-        description: routeDescription.value,
-        visitDate: visitDate.value,
-      })
-      routeId = response.data.data?.routeId
-    } else {
-      // 🔷 2. 기존 경로 수정 → PUT
-      await authApi.put(`/routes/${routeId}`, {
-        title: routeTitle.value,
-        description: routeDescription.value,
-        visitDate: visitDate.value,
-      })
-    }
-
-    // 🔷 3. 장소 저장
+    const routeId = response.data.data?.routeId
+    console.log('생성된 routeId:', routeId)
     for (const [index, place] of routePlaces.value.entries()) {
       if (place.attractionId) {
+        // 촬영지
         await authApi.post(`/routes/${routeId}/spots/${place.attractionId}`, {
-          note: routeNotes.value[place.id] || '',
+          note: place.note || '',
           visitOrder: index + 1,
         })
       } else {
@@ -470,24 +468,26 @@ const saveRoute = async () => {
       }
     }
 
-    alert('경로가 저장되었습니다.')
+    alert('경로가 등록되었습니다.')
 
-    // 수정 모드 종료
+    // 저장 후 수정 모드 종료 → 보기 모드 유지
     isEditMode.value = false
     hasUnsavedChanges.value = false
 
-    // 목록 새로고침 및 다시 보기모드 진입
+    // 목록 갱신
     await loadSavedRoutes()
 
-    const updatedRoute = savedRoutes.value.find((r) => r.id === routeId)
-    if (updatedRoute) {
-      viewRoute(updatedRoute)
+    // 새로 등록된 경로 ID를 기반으로 다시 보기 상태로 진입
+    const newId = response.data.data?.id
+    const saved = savedRoutes.value.find((r) => r.id === newId)
+    if (saved) {
+      viewRoute(saved)
     }
 
     emit('route-saved')
   } catch (err) {
-    console.error('경로 저장 실패:', err)
-    alert('저장에 실패했습니다.')
+    console.error('경로 등록 실패:', err)
+    alert('등록에 실패했습니다.')
   }
 }
 
@@ -557,6 +557,7 @@ defineExpose({
   isInEditMode,
   backToRouteList,
   getCurrentRoute,
+  viewRouteDirect,
 })
 </script>
 

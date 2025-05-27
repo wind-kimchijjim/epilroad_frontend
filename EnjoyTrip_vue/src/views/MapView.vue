@@ -6,6 +6,7 @@ import RoutePanel from '@/components/route/RoutePanel.vue'
 import RouteSelectModal from '@/components/route/RouteSelectModal.vue'
 import CurrentLocationIcon from '@/components/icons/CurrentLocationIcon.vue'
 import { mediaSearchStore } from '@/stores/search'
+import { useRoute } from 'vue-router'
 const mediaSearch = mediaSearchStore()
 
 const mapContainer = ref(null)
@@ -29,7 +30,26 @@ const routeSelectModalOpen = ref(false)
 const selectedRouteForAdd = ref(null)
 const placeToAdd = ref(null)
 
+const route = useRoute()
+const isEditMode = ref(false)
+
 onMounted(() => {
+  if (route.query.routeId) {
+    routePanelOpen.value = true
+    fetchRoute(route.query.routeId).then((routeObj) => {
+      if (!routeObj) return // 방어 코드
+
+      selectedRouteForAdd.value = routeObj // 동기화
+
+      if (route.query.mode === 'edit') {
+        isEditMode.value = true
+        routePanelRef.value?.editRoute(routeObj)
+      } else {
+        isEditMode.value = false
+        routePanelRef.value?.viewRouteDirect(routeObj)
+      }
+    })
+  }
   if (mediaSearch.isQuery) {
     keyword.value = mediaSearch.query
     search()
@@ -47,6 +67,37 @@ const initTmap = () => {
     zoomControl: true,
     scrollwheel: true,
   })
+}
+
+const fetchRoute = async (routeId) => {
+  try {
+    const res = await api.get(`/routes/${routeId}`)
+    const routeData = res.data.data.route
+
+    const spots = (routeData.spots || []).map((spot) => ({
+      id: spot.id,
+      name: spot.name,
+      address: spot.address,
+      lat: spot.latitude,
+      lon: spot.longitude,
+      note: spot.note,
+      attractionId: spot.attractionId,
+      visitOrder: spot.visitOrder,
+    }))
+
+    const routeObj = {
+      id: routeData.id,
+      title: routeData.title,
+      description: routeData.description,
+      visitDate: routeData.visitDate,
+      places: spots,
+    }
+
+    return routeObj // ✅ 반환
+  } catch (error) {
+    console.error('경로 불러오기 실패:', error)
+    return null
+  }
 }
 
 // 검색

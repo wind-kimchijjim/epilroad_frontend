@@ -8,8 +8,7 @@ import ArticleListView from '@/views/article/ArticleListView.vue'
 import ArticleDetailView from '@/views/article/ArticleDetailView.vue'
 import ArticleWriteView from '@/views/article/ArticleWriteView.vue'
 import ArticleEditView from '@/views/article/ArticleEditView.vue'
-// import RouteDetailView from '@/views/RouteDetailView.vue'
-// import RouteListView from '@/views/RouteListView.vue'
+import RouteView from '@/views/route/RouteView.vue'
 import ErrorView from '@/views/ErrorView.vue'
 import { userMemberStore } from '@/stores/members'
 
@@ -40,6 +39,11 @@ const router = createRouter({
       path: '/signup',
       name: 'signup',
       component: SignUpView,
+    },
+    {
+      path: '/route',
+      name: 'route',
+      component: RouteView,
     },
     {
       path: '/articles',
@@ -112,7 +116,14 @@ router.beforeEach((to, from, next) => {
   const member = userMemberStore()
 
   // 로그인이 필요한 페이지 목록
-  const authRequired = ['MyPage', 'MyProfile', 'ProfileEdit', 'ArticleWrite', 'ArticleEdit']
+  const authRequired = [
+    'MyPage',
+    'MyProfile',
+    'ProfileEdit',
+    'ArticleWrite',
+    'ArticleEdit',
+    'Route',
+  ]
 
   // 현재 로그인 상태 확인 (예시)
   const isLoggedIn = member.isLoggedIn

@@ -130,7 +130,7 @@ onUnmounted(() => {
 
 const mainMenuItems = [
   { name: '지도', path: '/map' },
-  { name: '경로', path: '/routes' }, // 로그인한 사용자만
+  { name: '경로', path: '/route' }, // 로그인한 사용자만
   // { name: '작품 검색', path: '/contents' },
   // { name: '촬영지', path: '/places' },
   { name: '커뮤니티', path: '/articles' },
