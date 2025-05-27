@@ -1,12 +1,12 @@
 <template>
-  <div id="webcrumbs">
-    <div class="flex flex-col min-h-screen bg-white font-pretendard">
+  <div id="webcrumbs" class="relative -mt-20 z-0">
+    <div class="flex flex-col min-h-screen font-pretendard">
       <!-- <TheNavigation /> -->
-      <div class="relative h-screen w-full">
+      <div class="relative h-screen w-full overflow-hidden">
         <img
           src="@/assets/mainpageImg1.jpg"
           alt="Film studio background"
-          class="w-full h-full object-cover brightness-50"
+          class="absolute top-0 left-0 w-full h-full object-cover brightness-[0.4] z-0"
         />
 
         <div
@@ -21,7 +21,7 @@
             </p>
             <div class="relative max-w-2xl mx-auto">
               <div
-                class="flex items-center bg-white border border-gray-300 rounded-lg p-4 w-full shadow-lg"
+                class="flex items-center bg-white border border-gray-300 rounded p-2 pl-4 pr-4 w-full shadow-lg"
               >
                 <span class="material-symbols-outlined text-gray-500 mr-3 text-3xl">search</span>
                 <DramaSearch
@@ -31,7 +31,7 @@
                 />
                 <button
                   @click="handleSearch"
-                  class="ml-4 px-5 py-2.5 min-w-[70px] text-center bg-white border border-gray-400 text-gray-800 text-base rounded-md hover:bg-gray-100 transition-colors"
+                  class="ml-4 px-5 py-2.5 min-w-[70px] text-center bg-white border border-gray-400 text-gray-800 text-base rounded hover:bg-gray-100 transition-colors"
                 >
                   검색
                 </button>

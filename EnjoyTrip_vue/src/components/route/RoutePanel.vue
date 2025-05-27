@@ -187,7 +187,6 @@ const viewRoute = async (route) => {
     routeTitle.value = routeData.title || ''
     routeDescription.value = routeData.description || ''
     visitDate.value = routeData.visitDate || new Date().toISOString().slice(0, 10)
-    // spots를 places로 변환
     routePlaces.value = (routeData.spots || []).map((spot) => ({
       id: spot.id,
       name: spot.name,
@@ -198,7 +197,6 @@ const viewRoute = async (route) => {
       attractionId: spot.attractionId,
       visitOrder: spot.visitOrder,
     }))
-    console.log('routePlaces : ', routePlaces.value)
     // 장소별 메모
     routeNotes.value = (routeData.spots || []).reduce((acc, spot) => {
       acc[spot.id] = spot.note || ''
@@ -446,13 +444,13 @@ const saveRoute = async () => {
         // 촬영지
         await authApi.post(`/routes/${routeId}/spots/${place.attractionId}`, {
           note: place.note || '',
-          visitOrder: index + 1, // 🔥 순서 명시
+          visitOrder: index + 1,
         })
       } else {
         await authApi.post(`/routes/${routeId}/spots`, {
           spot: {
             note: routeNotes.value[place.id] || '',
-            visitOrder: index + 1, // 🔥 순서 명시
+            visitOrder: index + 1,
           },
           attraction: {
             name: place.name,

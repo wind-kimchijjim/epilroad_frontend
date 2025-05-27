@@ -438,7 +438,46 @@ const moveToPlace = async (place, fromRoutePanel = false) => {
 
     try {
       const res = await api.get(`/attractions/media/${place.id}`)
-      attractions.value = res.data.data?.attractionList || []
+      const attractionList = res.data.data?.attractionList || []
+      attractions.value = attractionList
+
+      // 기존 마커 제거
+      markers.value.forEach((marker) => marker.setMap(null))
+      markers.value = []
+
+      // 마커 경계 계산용
+      const bounds = new Tmapv2.LatLngBounds()
+
+      // 촬영지마다 마커 추가
+      for (const attr of attractionList) {
+        const searchResults = await searchTmapLocation(
+          import.meta.env.VITE_TMAP_API_KEY,
+          attr.address,
+        )
+        const poi = searchResults?.[0]
+        if (!poi || !poi.frontLat || !poi.frontLon) continue
+
+        const lat = poi.frontLat
+        const lon = poi.frontLon
+        const marker = new Tmapv2.Marker({
+          position: new Tmapv2.LatLng(lat, lon),
+          map: map.value,
+          title: attr.name,
+        })
+
+        // 클릭 시 해당 촬영지 상세 정보 열기
+        marker.addListener('click', () => {
+          searchLocationByAttraction(attr)
+        })
+
+        markers.value.push(marker)
+        bounds.extend(new Tmapv2.LatLng(lat, lon))
+      }
+
+      // 마커가 있으면 전체가 보이도록 지도 조정
+      if (!bounds.isEmpty()) {
+        map.value.fitBounds(bounds)
+      }
     } catch (err) {
       console.error('촬영지 목록 불러오기 실패:', err)
       attractions.value = []
