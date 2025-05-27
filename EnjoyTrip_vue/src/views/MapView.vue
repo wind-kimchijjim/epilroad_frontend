@@ -514,9 +514,8 @@ const searchByCategory = async (category) => {
   selectedPlace.value = null
   attractions.value = []
 
-  // 검색 타입을 place로 변경하기 전에 카테고리명 설정
-  keyword.value = category
   searchType.value = 'place'
+  keyword.value = category
 
   isLoading.value = true
   const appKey = import.meta.env.VITE_TMAP_API_KEY
@@ -524,9 +523,13 @@ const searchByCategory = async (category) => {
   const centerLat = center._lat
   const centerLon = center._lng
 
-  const radius = 1 // 반경 1km로 복원
+  const radius = 2
 
   try {
+    // 기존 마커 제거
+    markers.value.forEach((marker) => marker.setMap(null))
+    markers.value = []
+
     const url =
       `https://apis.openapi.sk.com/tmap/pois/search/around?version=1` +
       `&categories=${category}` +
@@ -550,10 +553,6 @@ const searchByCategory = async (category) => {
     }
 
     const poiList = data.searchPoiInfo.pois.poi
-
-    // 기존 마커 제거
-    markers.value.forEach((marker) => marker.setMap(null))
-    markers.value = []
 
     // 마커들의 경계를 계산하기 위한 bounds 객체
     const bounds = new Tmapv2.LatLngBounds()
@@ -633,7 +632,7 @@ const searchByCategory = async (category) => {
     // 모든 마커가 보이도록 지도 영역 조정
     if (markers.value.length > 0) {
       map.value.fitBounds(bounds, {
-        padding: 50,
+        padding: 100,
       })
     }
 
@@ -656,10 +655,32 @@ const getSavedRoutes = () => {
 // 경로에 장소 추가
 const addToRoute = (place) => {
   placeToAdd.value = place
+  console.log(selectedRouteForAdd.value)
+  console.log(routePanelRef.value?.isInEditMode())
+
   // 선택된 경로가 있고 RoutePanel이 수정 모드인 경우
   if (selectedRouteForAdd.value && routePanelRef.value?.isInEditMode()) {
-    // 바로 추가
-    handleAddPlaceToRoute(selectedRouteForAdd.value, place)
+    // RoutePanel에서 현재 편집 중인 경로의 최신 상태를 가져온다
+    const currentRoute = routePanelRef.value?.getCurrentRoute()
+    // places 배열을 복사해서 새 장소 추가
+    const updatedPlaces = [
+      ...(currentRoute?.places || []),
+      {
+        ...place,
+        id: `${place.id}_${Date.now()}`, // 고유 ID
+        note: '',
+      },
+    ]
+    // RoutePanel에 editRoute로 전달
+    routePanelRef.value?.editRoute({
+      ...currentRoute,
+      places: updatedPlaces,
+    })
+    // selectedRouteForAdd도 동기화
+    selectedRouteForAdd.value = {
+      ...currentRoute,
+      places: updatedPlaces,
+    }
     routePanelOpen.value = true
   } else {
     // 없으면 모달 열기
@@ -672,8 +693,8 @@ const addToRoute = (place) => {
 const handleCreateNewRoute = () => {
   const newRoute = {
     id: Date.now(),
-    name: '', // 이름을 비워둠
-    memo: '',
+    title: '',
+    description: '',
     places: [],
     savedAt: new Date().toISOString(),
   }
@@ -720,6 +741,8 @@ const handleAddPlaceToRoute = (route, place) => {
     ...route,
     places: [...route.places],
   })
+
+  selectedRouteForAdd.value = route
 }
 
 // 경로 선택 시
@@ -765,56 +788,10 @@ const setMapBounds = (bounds) => {
 
 <template>
   <div class="flex relative overflow-x-hidden" :style="{ height: 'calc(100vh - 80px)' }">
-    <!-- 좌측 고정 네비게이션 바 -->
-    <div class="w-16 bg-gray-200 text-black flex flex-col items-center py-4 space-y-6">
-      <button title="홈" @click="backToHome" class="p-2 hover:bg-gray-300 rounded-full">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-          />
-        </svg>
-      </button>
-      <button
-        title="작품저장"
-        @click="openFavoriteList('media')"
-        class="p-2 hover:bg-gray-300 rounded-full"
-      >
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"
-          />
-        </svg>
-      </button>
-      <button
-        title="촬영지저장"
-        @click="openFavoriteList('attraction')"
-        class="p-2 hover:bg-gray-300 rounded-full"
-      >
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-          />
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-          />
-        </svg>
-      </button>
-    </div>
-
     <!-- 검색 패널 -->
-    <div class="basis-[18%] min-w-[280px] flex flex-col border-r relative overflow-hidden z-50">
+    <div
+      class="basis-[20%] min-w-[280px] h-full flex flex-col border-r relative overflow-hidden z-40"
+    >
       <!-- 검색창 -->
       <div class="p-4 pb-2 shadow-sm bg-white font-bold">
         <div v-if="!selectedPlace || searchType !== 'media'" class="flex items-center space-x-2">
@@ -853,15 +830,6 @@ const setMapBounds = (bounds) => {
           <h2 class="text-base font-semibold text-gray-900 truncate flex-1">
             {{ selectedPlace?.name }}
           </h2>
-          <!-- 콘텐츠 좋아요 버튼 -->
-          <button
-            @click="toggleFavoriteMedia(selectedPlace.id)"
-            class="p-2 rounded-full hover:bg-gray-100"
-            :class="{ 'text-red-500': isFavoriteMedia }"
-          >
-            <span v-if="isFavoriteMedia">❤️</span>
-            <span v-else>🤍</span>
-          </button>
         </div>
       </div>
 
@@ -1057,8 +1025,8 @@ const setMapBounds = (bounds) => {
         v-if="(detailPanelOpen && searchType === 'place') || (placeDetail && detailPanelOpen)"
         :class="[
           'absolute top-2 bottom-2',
-          'left-[calc(18%+4.5rem)]',
-          'w-[340px] bg-white/95 backdrop-blur-sm rounded',
+          'left-[calc(18%+3rem)]',
+          'w-[380px] bg-white/95 backdrop-blur-sm rounded',
           'z-30 flex flex-col',
         ]"
         style="box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08)"
@@ -1081,21 +1049,6 @@ const setMapBounds = (bounds) => {
           >
             {{ (searchType === 'place' ? selectedPlace : placeDetail)?.name }}
           </h2>
-
-          <!-- 좋아요 버튼 (장소일 때) -->
-          <button
-            v-if="(searchType === 'place' ? selectedPlace : placeDetail)?.attractionId"
-            @click="
-              toggleFavoriteAttraction(
-                (searchType === 'place' ? selectedPlace : placeDetail).attractionId,
-              )
-            "
-            class="ml-2 p-2 rounded-full hover:bg-gray-100"
-            :class="{ 'text-red-500': isFavoriteAttraction }"
-          >
-            <span v-if="isFavoriteAttraction">❤️</span>
-            <span v-else>🤍</span>
-          </button>
         </div>
 
         <div class="p-6 pr-2 flex-1 overflow-y-auto" style="scrollbar-gutter: stable">
@@ -1179,7 +1132,7 @@ const setMapBounds = (bounds) => {
       :class="[
         'absolute z-50 bottom-20 w-12 h-12 bg-white rounded-md shadow-lg flex items-center justify-center border border-gray-200 hover:bg-blue-50',
         'transition-all duration-300 ease-in-out',
-        routePanelOpen ? 'right-[376px]' : 'right-4',
+        routePanelOpen ? 'right-[400px]' : 'right-4',
       ]"
       title="현재 위치로 이동"
     >
@@ -1193,6 +1146,7 @@ const setMapBounds = (bounds) => {
       @set-map-bounds="setMapBounds"
       @view-place="moveToPlace"
       @route-saved="handleRouteSaved"
+      @select-route="handleRouteSelect"
       @route-edit-cancelled="handleRouteEditCancelled"
     />
 
@@ -1202,7 +1156,7 @@ const setMapBounds = (bounds) => {
       :class="[
         'absolute z-50 bottom-8 px-4 py-2 bg-white rounded-md shadow-lg flex items-center justify-center border border-gray-200 hover:bg-blue-50',
         'transition-all duration-300 ease-in-out',
-        routePanelOpen ? 'right-[376px]' : 'right-4',
+        routePanelOpen ? 'right-[400px]' : 'right-4',
       ]"
     >
       {{ routePanelOpen ? '경로 닫기' : '경로 보기' }}
@@ -1210,7 +1164,7 @@ const setMapBounds = (bounds) => {
 
     <!-- 지도 위 카테고리 버튼 -->
     <div>
-      <div class="absolute z-20 top-4 left-[calc(18%+4rem+1rem)] flex gap-2">
+      <div class="absolute z-20 top-4 left-[calc(18%+3.3rem)] flex gap-2">
         <button
           v-for="category in ['음식점', '카페', '펜션', '편의점']"
           :key="category"
@@ -1233,93 +1187,6 @@ const setMapBounds = (bounds) => {
       @select-route="handleRouteSelect"
       @create-new-route="handleCreateNewRoute"
     />
-
-    <!-- 저장 목록 패널 -->
-    <div
-      v-if="favoriteListOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center"
-    >
-      <div class="bg-white rounded-lg shadow-xl w-96 max-h-[80vh] flex flex-col">
-        <!-- 헤더 -->
-        <div class="p-4 border-b flex items-center justify-between">
-          <h2 class="text-lg font-bold">
-            {{ favoriteListType === 'media' ? '저장한 작품' : '저장한 촬영지' }}
-          </h2>
-          <button @click="favoriteListOpen = false" class="text-gray-500 hover:text-gray-700">
-            ✕
-          </button>
-        </div>
-
-        <!-- 콘텐츠 영역 -->
-        <div class="flex-1 overflow-y-auto p-4">
-          <!-- 로딩 중 -->
-          <div v-if="isFavoriteLoading" class="py-8 text-center">
-            <div
-              class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gray-300 border-t-blue-500"
-            ></div>
-            <p class="mt-2 text-gray-600">불러오는 중...</p>
-          </div>
-
-          <!-- 목록이 비어있을 때 -->
-          <div
-            v-else-if="
-              (favoriteListType === 'media' ? favoriteMedias : favoriteAttractions).length === 0
-            "
-            class="py-8 text-center text-gray-500"
-          >
-            <svg
-              class="mx-auto h-12 w-12 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-              />
-            </svg>
-            <h3 class="mt-2 text-sm font-medium text-gray-900">저장된 항목이 없습니다</h3>
-            <p class="mt-1 text-sm text-gray-500">
-              {{ favoriteListType === 'media' ? '마음에 드는 작품을' : '마음에 드는 촬영지를' }}
-              저장해보세요
-            </p>
-          </div>
-
-          <!-- 목록 -->
-          <ul v-else class="divide-y">
-            <li
-              v-for="item in favoriteListType === 'media' ? favoriteMedias : favoriteAttractions"
-              :key="item.id"
-              class="py-3 hover:bg-gray-50 cursor-pointer"
-              @click="selectFavoriteItem(item)"
-            >
-              <div class="flex items-start gap-3">
-                <!-- 미디어일 경우 포스터 -->
-                <div
-                  v-if="favoriteListType === 'media' && item.posterUrl"
-                  class="w-12 h-16 rounded overflow-hidden flex-shrink-0"
-                >
-                  <img
-                    :src="item.posterUrl"
-                    :alt="item.name"
-                    class="w-full h-full object-cover"
-                    @error="item.posterUrl = null"
-                  />
-                </div>
-                <div class="flex-1 min-w-0">
-                  <h3 class="font-medium text-gray-900 truncate">{{ item.name }}</h3>
-                  <p v-if="item.address" class="text-sm text-gray-500 truncate mt-1">
-                    {{ item.address }}
-                  </p>
-                </div>
-              </div>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 

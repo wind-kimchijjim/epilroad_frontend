@@ -19,7 +19,10 @@ const newRouteName = ref('')
 const fetchRoutes = async () => {
   try {
     const res = await authApi.get('/routes')
-    savedRoutes.value = res.data.data.routeList || []
+    const routes = res.data.data.routeList || []
+
+    // 가장 최근 순으로 정렬
+    savedRoutes.value = routes.sort((a, b) => b.id - a.id)
   } catch (err) {
     console.error('경로 목록 불러오기 실패:', err)
   }

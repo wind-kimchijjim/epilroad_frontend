@@ -11,6 +11,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
+  'select-route',
   'update:isOpen',
   'view-place',
   'set-map-bounds',
@@ -172,23 +173,8 @@ const cancelEdit = () => {
 
   // 취소 이벤트 발생
   emit('route-edit-cancelled')
-
-  // 목록으로 돌아가기
-  backToRouteList()
 }
-// const viewRoute = (route) => {
-//   selectedRouteId.value = route.id
-//   isRouteListView.value = false
-//   isEditMode.value = false
-//   routeTitle.value = route.title
-//   routeDescription.value = route.description || ''
-//   routePlaces.value = route.places || []
-//   routeNotes.value = (route.places || []).reduce((acc, place) => {
-//     acc[place.id] = place.note || ''
-//     return acc
-//   }, {})
-//   updateMiniMap()
-// }
+
 // 경로 보기 모드 전환
 const viewRoute = async (route) => {
   try {
@@ -211,8 +197,8 @@ const viewRoute = async (route) => {
       note: spot.note,
       attractionId: spot.attractionId,
       visitOrder: spot.visitOrder,
-      // 필요시 추가 필드
     }))
+    console.log('routePlaces : ', routePlaces.value)
     // 장소별 메모
     routeNotes.value = (routeData.spots || []).reduce((acc, spot) => {
       acc[spot.id] = spot.note || ''
@@ -228,6 +214,12 @@ const viewRoute = async (route) => {
 
 // 수정 모드로 전환
 const startEdit = () => {
+  const route = savedRoutes.value.find((r) => r.id === selectedRouteId.value)
+  if (!route) {
+    console.warn('선택된 route를 찾을 수 없습니다.')
+    return
+  }
+  emit('select-route', route)
   isEditMode.value = true
   hasUnsavedChanges.value = false
 }
@@ -246,6 +238,7 @@ const updateMiniMap = async () => {
 
   if (!miniMap.value || !routePlaces.value.length) return
 
+  console.log(miniMap.value.markers)
   // 기존 마커와 라인 제거
   if (miniMap.value.markers) {
     miniMap.value.markers.forEach((marker) => marker.setMap(null))
@@ -258,40 +251,39 @@ const updateMiniMap = async () => {
   miniMap.value.polylines = []
 
   const bounds = new Tmapv2.LatLngBounds()
+  const miniMapMarkers = ref([]) // 마커 배열 관리용 별도 ref
+
+  // 기존 마커 제거
+  miniMapMarkers.value.forEach((m) => m.setMap(null))
+  console.log('miniMapMarkers : ', miniMapMarkers.value)
+  miniMapMarkers.value = []
 
   // 마커 생성
   routePlaces.value.forEach((place, index) => {
-    if (!place.lat || !place.lon) return
+    console.log('place : ', place)
+    if (!place.lat || !place.lon || isNaN(place.lat) || isNaN(place.lon)) {
+      console.log('place is not valid')
+      return
+    }
 
     const position = new Tmapv2.LatLng(place.lat, place.lon)
     bounds.extend(position)
 
-    // 마커 옵션 설정
-    const markerOptions = {
-      position: position,
+    const marker = new Tmapv2.Marker({
+      position,
       map: miniMap.value,
       title: place.name,
+      zIndex: 10,
       label: {
         text: (index + 1).toString(),
-        color: '#fff',
+        color:
+          index === 0 ? '#ff0000' : index === routePlaces.value.length - 1 ? '#0000ff' : '#ffffff',
         fontWeight: 'bold',
         fontSize: '12px',
       },
-    }
+    })
 
-    // 시작, 경유, 종료 지점에 따른 마커 스타일 설정
-    if (index === 0) {
-      markerOptions.label.color = '#ff0000'
-    } else if (index === routePlaces.value.length - 1) {
-      markerOptions.label.color = '#0000ff'
-    }
-
-    const marker = new Tmapv2.Marker(markerOptions)
-
-    if (!miniMap.value.markers) {
-      miniMap.value.markers = []
-    }
-    miniMap.value.markers.push(marker)
+    miniMapMarkers.value.push(marker)
   })
 
   // 경로 API 호출을 위한 데이터 준비
@@ -381,6 +373,8 @@ const createNewRoute = (route) => {
   isRouteListView.value = false
   isEditMode.value = true
 
+  emit('select-route', route)
+
   if (!routeTitle.value?.trim() && route.title) {
     routeTitle.value = route.title
   }
@@ -431,7 +425,7 @@ const editRoute = (route) => {
 
 // 경로 저장
 const saveRoute = async () => {
-  if (!routeTitle.value.trim()) {
+  if (!routeTitle.value || !routeTitle.value.trim()) {
     alert('경로 이름을 입력해주세요.')
     return
   }
@@ -571,7 +565,7 @@ defineExpose({
   <div
     :class="[
       'fixed right-0 top-[80px] bottom-0',
-      'w-96 bg-white shadow-lg z-50 flex flex-col',
+      'w-[380px] bg-white shadow-lg z-50 flex flex-col',
       'transform transition-transform duration-300',
       isOpen ? 'translate-x-0' : 'translate-x-full',
     ]"
@@ -641,7 +635,10 @@ defineExpose({
               </button>
             </template>
             <template v-else>
-              <button @click="startEdit" class="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded">
+              <button
+                @click="startEdit()"
+                class="px-3 py-1 text-gray-600 hover:bg-gray-100 rounded"
+              >
                 수정
               </button>
               <button
