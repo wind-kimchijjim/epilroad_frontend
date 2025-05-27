@@ -604,7 +604,6 @@ defineExpose({
           </p>
           <div class="flex justify-between text-sm text-gray-500 mt-1">
             <span>{{ formatDate(route.visitDate) }}</span>
-            <span>{{ route.places?.length || 0 }}개의 장소</span>
           </div>
         </div>
       </div>

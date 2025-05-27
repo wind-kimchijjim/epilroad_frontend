@@ -73,7 +73,6 @@ const handleCreateRoute = () => {
               <h4 class="font-medium">{{ route.title }}</h4>
               <div class="flex justify-between text-sm text-gray-500 mt-1">
                 <span>{{ route.visitDate }}</span>
-                <span>{{ route.places?.length || 0 }}개의 장소</span>
               </div>
             </div>
           </div>
