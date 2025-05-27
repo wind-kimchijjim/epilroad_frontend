@@ -8,8 +8,8 @@ import ArticleListView from '@/views/article/ArticleListView.vue'
 import ArticleDetailView from '@/views/article/ArticleDetailView.vue'
 import ArticleWriteView from '@/views/article/ArticleWriteView.vue'
 import ArticleEditView from '@/views/article/ArticleEditView.vue'
-import RouteDetailView from '@/views/RouteDetailView.vue'
-import RouteListView from '@/views/RouteListView.vue'
+// import RouteDetailView from '@/views/RouteDetailView.vue'
+// import RouteListView from '@/views/RouteListView.vue'
 import ErrorView from '@/views/ErrorView.vue'
 import { userMemberStore } from '@/stores/members'
 
@@ -57,16 +57,16 @@ const router = createRouter({
       name: 'ArticleWrite',
       component: ArticleWriteView,
     },
-    {
-      path: '/routes',
-      name: 'route-list',
-      component: RouteListView,
-    },
-    {
-      path: '/routes/:id',
-      name: 'route-detail',
-      component: RouteDetailView,
-    },
+    // {
+    //   path: '/routes',
+    //   name: 'route-list',
+    //   component: RouteListView,
+    // },
+    // {
+    //   path: '/routes/:id',
+    //   name: 'route-detail',
+    //   component: RouteDetailView,
+    // },
     {
       path: '/articles/:id/edit',
       name: 'ArticleEdit',
