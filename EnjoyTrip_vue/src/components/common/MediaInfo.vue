@@ -1,6 +1,11 @@
 <template>
-  <a :href="`/media/${mediaId}`" class="group hover:opacity-90 transition-opacity mb-6">
+  <div class="group hover:opacity-90 transition-opacity mb-6">
     <div class="relative w-full mb-3" style="aspect-ratio: 17/24">
+      <!-- <HeartButton
+        v-model="isLiked"
+        @update:modelValue="handleLikeUpdate"
+        class="absolute top-3 right-3 z-10"
+      /> -->
       <img
         :src="posterUrl ? posterUrl : basicImage"
         :alt="title"
@@ -8,13 +13,14 @@
       />
     </div>
     <p class="mt-2 text-lg font-medium truncate text-center text-gray-700">{{ title }}</p>
-  </a>
+  </div>
 </template>
 
 <script setup>
-import { defineProps } from 'vue'
-
+import { defineProps, ref } from 'vue'
+// import HeartButton from '@/components/icons/HeartButton.vue'
 const basicImage = '@/assets/mediaImg/mediaBasicImg.jpg'
+// const isLiked = ref(false)
 
 defineProps({
   mediaId: {
@@ -30,4 +36,9 @@ defineProps({
     default: '',
   },
 })
+
+// const handleLikeUpdate = (value) => {
+//   isLiked.value = value
+//   console.log('isLiked', isLiked.value)
+// }
 </script>

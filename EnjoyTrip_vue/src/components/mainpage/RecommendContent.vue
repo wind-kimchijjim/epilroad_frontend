@@ -9,6 +9,7 @@
         :mediaId="content.id"
         :title="content.title"
         :posterUrl="content.posterUrl"
+        @click="() => handleClick(content)"
       />
     </div>
 
@@ -42,14 +43,26 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '@/api/axios'
 import MediaInfo from '@/components/common/MediaInfo.vue'
+import { mediaSearchStore } from '@/stores/search'
+const mediaSearch = mediaSearchStore()
+const router = useRouter()
 
 const contents = ref([])
 const currentPage = ref(1)
 const isLoading = ref(false)
 const hasMore = ref(true)
 const ITEMS_PER_PAGE = 15
+
+const handleClick = (content) => {
+  // 선택된 드라마/영화가 있을 경우 해당 드라마 검색하는 지도 페이지로 이동
+  mediaSearch.insertQuery(content.title)
+  router.push({
+    name: 'map',
+  })
+}
 
 const loadContents = async (page) => {
   try {

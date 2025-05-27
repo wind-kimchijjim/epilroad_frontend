@@ -7,12 +7,25 @@
 
     <!-- 기존 이미지 표시 -->
     <div v-if="initialImage && !isUploaderActive" class="relative">
-      <img :src="initialImage" alt="Current Image" class="max-h-64 mx-auto rounded-lg" />
+      <img :src="initialImageUrl" alt="Current Image" class="max-h-64 mx-auto rounded-lg" />
       <button
         @click="activateUploader"
-        class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+        class="absolute top-2 right-2 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
       >
-        <span class="material-symbols-outlined">close</span>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-4 w-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
       </button>
     </div>
 
@@ -24,13 +37,7 @@
       @dragover.prevent
       @dragenter.prevent
     >
-      <input
-        type="file"
-        ref="fileInput"
-        class="hidden"
-        @change="onFileChange"
-        accept="image/*"
-      />
+      <input type="file" ref="fileInput" class="hidden" @change="onFileChange" accept="image/*" />
 
       <!-- 이미지 미리보기 또는 업로드 안내 -->
       <div v-if="!preview" class="cursor-pointer" @click="$refs.fileInput.click()">
@@ -45,10 +52,23 @@
       <div v-else class="relative">
         <img :src="preview" alt="Preview" class="max-h-64 mx-auto rounded-lg" />
         <button
-          @click.prevent="removeImage"
-          class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+          @click="removeImage"
+          class="absolute top-2 right-2 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
         >
-          <span class="material-symbols-outlined">close</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
         </button>
       </div>
     </div>
@@ -56,19 +76,23 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
+import { imageStore } from '@/stores/images'
+const image = imageStore()
 
 const props = defineProps({
   initialImage: {
     type: String,
-    default: ''
-  }
+    default: '',
+  },
 })
 
-const emit = defineEmits(['update:image'])
+const initialImageUrl = computed(() => image.imageUrl(props.initialImage))
+
+const emit = defineEmits(['update:image', 'update:initialImage'])
 const preview = ref(null)
 const fileInput = ref(null)
-const isUploaderActive = ref(false)
+const isUploaderActive = ref(!props.initialImage)
 
 const onFileChange = (event) => {
   const file = event.target.files[0]
@@ -118,15 +142,19 @@ const removeImage = () => {
 const activateUploader = () => {
   isUploaderActive.value = true
   emit('update:image', null)
+  emit('update:initialImage', '')
 }
 
 // initialImage가 변경될 때마다 업로더 상태 초기화
-watch(() => props.initialImage, (newValue) => {
-  if (newValue) {
-    isUploaderActive.value = false
-    preview.value = null
-  }
-})
+watch(
+  () => props.initialImage,
+  (newValue) => {
+    if (newValue) {
+      isUploaderActive.value = false
+      preview.value = null
+    }
+  },
+)
 </script>
 
 <style scoped>
