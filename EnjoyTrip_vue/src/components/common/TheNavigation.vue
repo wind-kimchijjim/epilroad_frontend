@@ -67,7 +67,7 @@
 
                 <!-- 로그아웃 버튼 -->
                 <button
-                  @click="memberStore.logout"
+                  @click="logout"
                   class="hover:text-darkBurgundy text-sm font-normal transition-colors duration-200"
                 >
                   로그아웃
@@ -87,8 +87,7 @@
 
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { RouterLink } from 'vue-router'
+import { useRoute, RouterLink, useRouter } from 'vue-router'
 import { userMemberStore } from '@/stores/members'
 import { storeToRefs } from 'pinia'
 
@@ -100,10 +99,16 @@ const { isLoggedIn, loginUser } = storeToRefs(memberStore)
 const route = useRoute()
 const isScrolled = ref(false)
 const isMainPage = ref(route.path === '/')
+const router = useRouter()
 
 // 스크롤 이벤트 핸들러
 const handleScroll = () => {
   isScrolled.value = window.scrollY > 300
+}
+
+const logout = async () => {
+  await memberStore.logout()
+  await router.push({ name: 'home' })
 }
 
 // 라우터 감지: 메인 페이지인지 확인 + 스크롤 여부 갱신

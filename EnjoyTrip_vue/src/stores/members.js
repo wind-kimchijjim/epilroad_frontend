@@ -2,8 +2,6 @@ import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import api, { authApi } from '@/api/axios'
 import { jwtDecode } from 'jwt-decode'
-import { useRouter } from 'vue-router'
-const router = useRouter()
 
 export const userMemberStore = defineStore('member', () => {
   const _isLoggedIn = ref(false)
@@ -13,7 +11,6 @@ export const userMemberStore = defineStore('member', () => {
 
   const _tokens = ref({})
   const tokens = computed(() => _tokens.value)
-
   const login = async ({ email, password }) => {
     try {
       const res = await api.post('/auth/login', {
@@ -23,7 +20,7 @@ export const userMemberStore = defineStore('member', () => {
       _tokens.value = res.data
       _isLoggedIn.value = true
       const decoded = jwtDecode(res.data.accessToken)
-      console.log("login decoded", decoded)
+      console.log('login decoded', decoded)
       _loginUser.value = { id: decoded.id, name: decoded.name, email: decoded.email }
       localStorage.setItem('accessToken', res.data.accessToken)
       localStorage.setItem('refreshToken', res.data.refreshToken)
@@ -37,10 +34,10 @@ export const userMemberStore = defineStore('member', () => {
   }
   const initLoginUser = () => {
     _tokens.value.accessToken = null
-      _isLoggedIn.value = false
-      _loginUser.value = {}
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
+    _isLoggedIn.value = false
+    _loginUser.value = {}
+    localStorage.removeItem('accessToken')
+    localStorage.removeItem('refreshToken')
   }
 
   const logout = async () => {
@@ -53,8 +50,7 @@ export const userMemberStore = defineStore('member', () => {
         },
       })
     } finally {
-      initLoginUser();
-      router.push({ name: 'home' })
+      initLoginUser()
     }
   }
 
@@ -104,6 +100,6 @@ export const userMemberStore = defineStore('member', () => {
     logout,
     refresh,
     init,
-    initLoginUser
+    initLoginUser,
   }
 })
