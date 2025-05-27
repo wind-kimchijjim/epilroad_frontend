@@ -7,42 +7,43 @@ import RouteMiniMap from '@/components/route/RouteMiniMap.vue'
 const router = useRouter()
 const routes = ref([])
 const selectedRoute = ref(null)
-const routePlaces = ref([])
-const routeNotes = ref({})
 
 // 경로 목록 불러오기
 const loadRoutes = async () => {
   try {
     const response = await authApi.get('/routes')
-    routes.value = response.data.data.routeList.sort((a, b) => b.id - a.id)
+    const routeList = response.data.data.routeList.sort((a, b) => b.id - a.id)
+
+    // 각 경로의 장소 정보 불러오기
+    const routesWithPlaces = await Promise.all(
+      routeList.map(async (route) => {
+        try {
+          const res = await authApi.get(`/routes/${route.id}`)
+          const routeData = res.data.data.route
+
+          return {
+            ...route,
+            places: (routeData.spots || []).map((spot) => ({
+              id: spot.id,
+              name: spot.name,
+              address: spot.address,
+              lat: spot.latitude,
+              lon: spot.longitude,
+              note: spot.note,
+              attractionId: spot.attractionId,
+              visitOrder: spot.visitOrder,
+            })),
+          }
+        } catch (error) {
+          console.error(`경로 ${route.id}의 상세 정보 로딩 실패:`, error)
+          return { ...route, places: [] }
+        }
+      }),
+    )
+
+    routes.value = routesWithPlaces
   } catch (error) {
     console.error('경로 목록 불러오기 실패:', error)
-  }
-}
-
-const viewRoute = async (route) => {
-  try {
-    const res = await authApi.get(`/routes/${route.id}`)
-    const routeData = res.data.data.route
-
-    routePlaces.value = (routeData.spots || []).map((spot) => ({
-      id: spot.id,
-      name: spot.name,
-      address: spot.address,
-      lat: spot.latitude,
-      lon: spot.longitude,
-      note: spot.note,
-      attractionId: spot.attractionId,
-      visitOrder: spot.visitOrder,
-    }))
-    // 장소별 메모
-    routeNotes.value = (routeData.spots || []).reduce((acc, spot) => {
-      acc[spot.id] = spot.note || ''
-      return acc
-    }, {})
-  } catch (err) {
-    console.error('경로 상세 조회 실패:', err)
-    alert('경로 상세 정보를 불러오는 데 실패했습니다.')
   }
 }
 
@@ -60,12 +61,8 @@ const formatDate = (dateStr) => {
 }
 
 // 경로 상세 보기
-const viewRouteDetail = async (route) => {
+const viewRouteDetail = (route) => {
   selectedRoute.value = route
-  await viewRoute(route)
-
-  // 🔥 routePlaces에 로드된 데이터로 selectedRoute에 places 추가
-  selectedRoute.value.places = routePlaces.value
 }
 
 // 지도에서 보기
@@ -110,22 +107,23 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto p-6">
+  <div class="max-w-5xl mx-auto p-6 mb-12">
     <!-- 경로 목록 뷰 -->
-    <div v-if="!selectedRoute" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div v-if="!selectedRoute" class="space-y-4 mt-6">
+      <div class="text-2xl font-bold text-gray-900 mb-8 text-center">내 경로</div>
       <div
         v-for="route in routes"
         :key="route.id"
-        class="bg-white rounded-xl shadow-sm overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
+        class="flex border border-gray-200 rounded-xl p-4 cursor-pointer hover:shadow-md transition-shadow bg-white"
         @click="viewRouteDetail(route)"
       >
-        <!-- 미니맵 -->
-        <div class="h-48 bg-gray-100">
+        <!-- 왼쪽: 미니맵 -->
+        <div class="w-64 h-40 bg-gray-100 flex-shrink-0">
           <RouteMiniMap :places="route.places || []" />
         </div>
 
-        <!-- 경로 정보 -->
-        <div class="p-4">
+        <!-- 오른쪽: 정보 -->
+        <div class="flex-1 p-4 flex flex-col justify-between">
           <h3 class="text-lg font-semibold text-gray-900 mb-2">{{ route.title }}</h3>
           <p class="text-gray-600 text-sm mb-4 line-clamp-2">{{ route.description }}</p>
           <div class="text-gray-500 text-sm">
@@ -167,7 +165,7 @@ onMounted(() => {
       </div>
 
       <!-- 미니맵 -->
-      <div class="h-64 bg-gray-100">
+      <div class="h-80 bg-gray-100">
         <RouteMiniMap :places="selectedRoute.places || []" />
       </div>
 
@@ -195,4 +193,35 @@ onMounted(() => {
       </div>
     </div>
   </div>
+
+  <footer class="footer bg-black text-white py-8 mt-12">
+    <div class="max-w-screen-xl mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div>
+        <h4 class="font-semibold mb-3 text-xl">에필로드</h4>
+        <p class="text-gray-400 text-lg">영화·드라마 촬영지를 여행하다.</p>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-3 text-xl">고객센터</h4>
+        <ul class="space-y-2 text-gray-400 text-lg">
+          <li><a href="#" class="hover:text-white">자주 묻는 질문</a></li>
+          <li><a href="#" class="hover:text-white">문의하기</a></li>
+          <li><a href="#" class="hover:text-white">이용 약관</a></li>
+          <li><a href="#" class="hover:text-white">개인정보 처리방침</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-3 text-xl">팔로우</h4>
+        <ul class="space-y-2 text-gray-400 text-lg">
+          <li><a href="#" class="hover:text-white">Instagram</a></li>
+          <li><a href="#" class="hover:text-white">YouTube</a></li>
+          <li><a href="#" class="hover:text-white">GitHub</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-3 text-xl">문의</h4>
+        <p class="text-gray-400 text-lg">contact@epiload.com<br />서울시 강남구 역삼동 123</p>
+      </div>
+    </div>
+    <div class="text-center text-gray-500 mt-8 text-base">ⓒ 2025 Epiload. All rights reserved.</div>
+  </footer>
 </template>

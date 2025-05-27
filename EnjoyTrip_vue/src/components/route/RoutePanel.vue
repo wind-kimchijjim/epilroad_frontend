@@ -218,6 +218,7 @@ const viewRoute = async (route) => {
 
 // 수정 모드로 전환
 const startEdit = () => {
+  console.log('startEdit : ', selectedRouteId.value)
   const route = savedRoutes.value.find((r) => r.id === selectedRouteId.value)
   if (!route) {
     console.warn('선택된 route를 찾을 수 없습니다.')
@@ -432,14 +433,34 @@ const saveRoute = async () => {
   if (!confirm('해당 경로를 저장하시겠습니까?')) return
 
   try {
-    const response = await authApi.post('/routes', {
-      title: routeTitle.value,
-      description: routeDescription.value,
-      visitDate: visitDate.value,
-    })
+    let routeId
 
-    const routeId = response.data.data?.routeId
-    console.log('생성된 routeId:', routeId)
+    if (selectedRouteId.value && savedRoutes.value.find((r) => r.id === selectedRouteId.value)) {
+      // 기존 경로 수정
+      await authApi.patch(`/routes/${selectedRouteId.value}`, {
+        title: routeTitle.value,
+        description: routeDescription.value,
+        visitDate: visitDate.value,
+      })
+      routeId = selectedRouteId.value
+
+      // 기존 장소들 모두 삭제
+      const existingRoute = await authApi.get(`/routes/${routeId}`)
+      const existingSpots = existingRoute.data.data.route.spots || []
+      for (const spot of existingSpots) {
+        await authApi.delete(`/routes/spots/${spot.id}`)
+      }
+    } else {
+      // 새 경로 생성
+      const response = await authApi.post('/routes', {
+        title: routeTitle.value,
+        description: routeDescription.value,
+        visitDate: visitDate.value,
+      })
+      routeId = response.data.data?.routeId
+    }
+
+    // 장소들 추가
     for (const [index, place] of routePlaces.value.entries()) {
       if (place.attractionId) {
         // 촬영지
@@ -468,7 +489,7 @@ const saveRoute = async () => {
       }
     }
 
-    alert('경로가 등록되었습니다.')
+    alert(selectedRouteId.value ? '경로가 수정되었습니다.' : '경로가 등록되었습니다.')
 
     // 저장 후 수정 모드 종료 → 보기 모드 유지
     isEditMode.value = false
@@ -477,17 +498,16 @@ const saveRoute = async () => {
     // 목록 갱신
     await loadSavedRoutes()
 
-    // 새로 등록된 경로 ID를 기반으로 다시 보기 상태로 진입
-    const newId = response.data.data?.id
-    const saved = savedRoutes.value.find((r) => r.id === newId)
+    // 저장된 경로 보기 상태로 진입
+    const saved = savedRoutes.value.find((r) => r.id === routeId)
     if (saved) {
       viewRoute(saved)
     }
 
     emit('route-saved')
   } catch (err) {
-    console.error('경로 등록 실패:', err)
-    alert('등록에 실패했습니다.')
+    console.error('경로 저장 실패:', err)
+    alert(selectedRouteId.value ? '수정에 실패했습니다.' : '등록에 실패했습니다.')
   }
 }
 
