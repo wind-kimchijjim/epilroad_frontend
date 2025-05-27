@@ -1,15 +1,12 @@
 <script setup>
 /* global Tmapv2 */
 import { ref, onMounted, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import api from '@/api/axios'
 import RoutePanel from '@/components/route/RoutePanel.vue'
 import RouteSelectModal from '@/components/route/RouteSelectModal.vue'
 import CurrentLocationIcon from '@/components/icons/CurrentLocationIcon.vue'
 import { mediaSearchStore } from '@/stores/search'
 const mediaSearch = mediaSearchStore()
-
-const router = useRouter()
 
 const mapContainer = ref(null)
 const map = ref(null)
@@ -27,17 +24,6 @@ const totalPages = ref(1)
 const itemsPerPage = 30
 const isLoading = ref(false)
 const attractions = ref([])
-
-// 좋아요 상태 관리
-const isFavoriteMedia = ref(false)
-const isFavoriteAttraction = ref(false)
-
-// 저장 목록 관련 상태
-const favoriteListOpen = ref(false)
-const favoriteListType = ref('') // 'media' 또는 'attraction'
-const favoriteMedias = ref([])
-const favoriteAttractions = ref([])
-const isFavoriteLoading = ref(false)
 
 const routeSelectModalOpen = ref(false)
 const selectedRouteForAdd = ref(null)
@@ -441,11 +427,6 @@ const moveToPlace = async (place, fromRoutePanel = false) => {
         title: place.name,
       })
       markers.value.push(marker)
-
-      // 장소의 좋아요 상태 조회
-      if (place.attractionId) {
-        await checkFavoriteAttractionStatus(place.attractionId)
-      }
     }
     return
   }
@@ -454,9 +435,6 @@ const moveToPlace = async (place, fromRoutePanel = false) => {
     selectedPlace.value = place
     detailPanelOpen.value = false
     placeDetail.value = null
-
-    // 콘텐츠의 좋아요 상태 조회
-    await checkFavoriteMediaStatus(place.id)
 
     try {
       const res = await api.get(`/attractions/media/${place.id}`)
@@ -782,164 +760,6 @@ const routePanelRef = ref(null)
 const setMapBounds = (bounds) => {
   if (!map.value) return
   map.value.fitBounds(bounds)
-}
-
-// 인증 상태 확인
-const checkAuth = () => {
-  const token = localStorage.getItem('accessToken')
-  return !!token
-}
-
-// 저장 목록 패널 열기 (인증 체크 추가)
-const openFavoriteList = async (type) => {
-  if (!checkAuth()) {
-    if (confirm('로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?')) {
-      router.push('/login')
-    }
-    return
-  }
-
-  favoriteListType.value = type
-  favoriteListOpen.value = true
-
-  if (type === 'media') {
-    await getFavoriteMedias()
-  } else if (type === 'attraction') {
-    await getFavoriteAttractions()
-  }
-}
-
-// 저장된 콘텐츠 목록 조회
-const getFavoriteMedias = async () => {
-  try {
-    isFavoriteLoading.value = true
-    const response = await api.get('/media/favorite')
-    favoriteMedias.value = response.data.data.mediaList || []
-  } catch (error) {
-    console.error('저장된 콘텐츠 목록 조회 실패:', error)
-    favoriteMedias.value = []
-  } finally {
-    isFavoriteLoading.value = false
-  }
-}
-
-// 저장된 촬영지 목록 조회
-const getFavoriteAttractions = async () => {
-  try {
-    isFavoriteLoading.value = true
-    const response = await api.get('/attractions/favorite')
-    favoriteAttractions.value = response.data.data.attractionList || []
-  } catch (error) {
-    console.error('저장된 촬영지 목록 조회 실패:', error)
-    favoriteAttractions.value = []
-  } finally {
-    isFavoriteLoading.value = false
-  }
-}
-
-// 저장 목록에서 항목 선택
-const selectFavoriteItem = async (item) => {
-  if (favoriteListType.value === 'media') {
-    searchType.value = 'media'
-    await moveToPlace(item)
-  } else {
-    searchType.value = 'place'
-    await moveToPlace({
-      ...item,
-      lat: item.latitude,
-      lon: item.longitude,
-    })
-  }
-  favoriteListOpen.value = false
-}
-
-// 홈으로 돌아가기
-const backToHome = () => {
-  searchType.value = 'media'
-  keyword.value = ''
-  selectedPlace.value = null
-  detailPanelOpen.value = false
-  placeDetail.value = null
-  attractions.value = []
-  places.value = []
-  markers.value.forEach((marker) => marker.setMap(null))
-  markers.value = []
-}
-
-// 콘텐츠 좋아요 토글 (인증 체크 추가)
-const toggleFavoriteMedia = async (mediaId) => {
-  if (!checkAuth()) {
-    if (confirm('로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?')) {
-      router.push('/login')
-    }
-    return
-  }
-
-  try {
-    if (isFavoriteMedia.value) {
-      await api.delete(`/media/${mediaId}`)
-      isFavoriteMedia.value = false
-    } else {
-      await api.post(`/media/${mediaId}/favorite`)
-      isFavoriteMedia.value = true
-    }
-  } catch (error) {
-    console.error('콘텐츠 좋아요 처리 실패:', error)
-  }
-}
-
-// 장소 좋아요 토글 (인증 체크 추가)
-const toggleFavoriteAttraction = async (attractionId) => {
-  if (!checkAuth()) {
-    if (confirm('로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?')) {
-      router.push('/login')
-    }
-    return
-  }
-
-  try {
-    if (isFavoriteAttraction.value) {
-      await api.delete(`/attractions/${attractionId}/favorite`)
-      isFavoriteAttraction.value = false
-    } else {
-      await api.post(`/attractions/${attractionId}/favorite`)
-      isFavoriteAttraction.value = true
-    }
-  } catch (error) {
-    console.error('장소 좋아요 처리 실패:', error)
-  }
-}
-
-// 콘텐츠 좋아요 상태 조회 (인증 체크 추가)
-const checkFavoriteMediaStatus = async (mediaId) => {
-  if (!checkAuth()) {
-    isFavoriteMedia.value = false
-    return
-  }
-
-  try {
-    const response = await api.get(`/media/${mediaId}/favorite`)
-    isFavoriteMedia.value = response.data.data.isFavorite
-  } catch (error) {
-    console.error('콘텐츠 좋아요 상태 조회 실패:', error)
-    isFavoriteMedia.value = false
-  }
-}
-
-// 장소 좋아요 상태 조회 (인증 체크 추가)
-const checkFavoriteAttractionStatus = async (attractionId) => {
-  if (!checkAuth()) {
-    isFavoriteAttraction.value = false
-    return
-  }
-
-  try {
-    const response = await api.get(`/attractions/${attractionId}/favorite`)
-    isFavoriteAttraction.value = response.data.data.isFavorite
-  } catch (error) {
-    console.error('장소 좋아요 상태 조회 실패:', error)
-    isFavoriteAttraction.value = false
-  }
 }
 </script>
 
