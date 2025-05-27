@@ -1,9 +1,9 @@
 <template>
   <header
     :class="[
-      'fixed top-0 left-0 w-full z-50  border-b transition-all duration-300 ',
+      'fixed top-0 left-0 w-full z-50  border-b transition-all duration-300',
       isMainPage && !isScrolled
-        ? 'bg-transparent text-white border-transparent border-gray-100'
+        ? 'bg-transparent text-white border-gray-300'
         : 'bg-white text-gray-700 border-gray-200 ',
     ]"
   >

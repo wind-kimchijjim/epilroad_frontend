@@ -118,7 +118,7 @@ const loadSavedRoutes = async () => {
 }
 
 // 뒤로가기 처리
-const handleBack = () => {
+const handleBack = async () => {
   if (isEditMode.value) {
     // 수정 모드에서는 경고 메시지 표시 후 보기 모드로
     if (hasUnsavedChanges.value) {
@@ -126,20 +126,17 @@ const handleBack = () => {
         return
       }
     }
-    // 보기 모드로 전환
-    isEditMode.value = false
-    // 원래 데이터로 복원
-    const route = savedRoutes.value.find((r) => r.id === selectedRouteId.value)
-    if (route) {
-      routeTitle.value = route.title
-      routeDescription.value = route.description || ''
-      routePlaces.value = route.places || []
-      routeNotes.value = (route.places || []).reduce((acc, place) => {
-        acc[place.id] = place.note || ''
-        return acc
-      }, {})
+
+    // 저장된 경로인지 확인
+    const existingRoute = savedRoutes.value.find((r) => r.id === selectedRouteId.value)
+
+    if (existingRoute) {
+      // 기존 경로 → API로 복원
+      await viewRoute(existingRoute)
+    } else {
+      // 새 경로 → 목록으로 이동
+      backToRouteList()
     }
-    hasUnsavedChanges.value = false
   } else {
     // 보기 모드에서는 바로 목록으로
     backToRouteList()
@@ -147,31 +144,26 @@ const handleBack = () => {
 }
 
 // 수정 모드 취소
-const cancelEdit = () => {
+const cancelEdit = async () => {
   if (hasUnsavedChanges.value) {
-    if (!confirm('저장하지 않은 변경사항이 있습니다. 정말로 취소하시겠습니까?')) {
-      return
-    }
+    const confirmCancel = confirm('저장하지 않은 변경사항이 있습니다. 정말로 취소하시겠습니까?')
+    if (!confirmCancel) return
   }
 
-  // 보기 모드로 전환
   isEditMode.value = false
-
-  // 원래 데이터로 복원
-  const route = savedRoutes.value.find((r) => r.id === selectedRouteId.value)
-  if (route) {
-    routeTitle.value = route.title
-    routeDescription.value = route.description || ''
-    routePlaces.value = route.places || []
-    routeNotes.value = (route.places || []).reduce((acc, place) => {
-      acc[place.id] = place.note || ''
-      return acc
-    }, {})
-  }
-
   hasUnsavedChanges.value = false
 
-  // 취소 이벤트 발생
+  // 저장된 경로인지 확인
+  const existingRoute = savedRoutes.value.find((r) => r.id === selectedRouteId.value)
+
+  if (existingRoute) {
+    // 기존 경로 → API로 복원
+    await viewRoute(existingRoute)
+  } else {
+    // 새 경로 → 목록으로 이동
+    backToRouteList()
+  }
+
   emit('route-edit-cancelled')
 }
 
@@ -270,7 +262,7 @@ const updateMiniMap = async () => {
     const marker = new Tmapv2.Marker({
       position,
       map: miniMap.value,
-      title: place.name,
+      title: String(place.name || ''),
       zIndex: 10,
       label: {
         text: (index + 1).toString(),
@@ -423,7 +415,7 @@ const editRoute = (route) => {
 
 // 경로 저장
 const saveRoute = async () => {
-  if (!routeTitle.value || !routeTitle.value.trim()) {
+  if (!routeTitle.value?.trim()) {
     alert('경로 이름을 입력해주세요.')
     return
   }
@@ -431,19 +423,31 @@ const saveRoute = async () => {
   if (!confirm('해당 경로를 저장하시겠습니까?')) return
 
   try {
-    const response = await authApi.post('/routes', {
-      title: routeTitle.value,
-      description: routeDescription.value,
-      visitDate: visitDate.value,
-    })
+    let routeId = selectedRouteId.value
+    let isNewRoute = !savedRoutes.value.some((r) => r.id === routeId)
 
-    const routeId = response.data.data?.routeId
-    console.log('생성된 routeId:', routeId)
+    // 🔷 1. 새 경로인 경우 → POST
+    if (isNewRoute) {
+      const response = await authApi.post('/routes', {
+        title: routeTitle.value,
+        description: routeDescription.value,
+        visitDate: visitDate.value,
+      })
+      routeId = response.data.data?.routeId
+    } else {
+      // 🔷 2. 기존 경로 수정 → PUT
+      await authApi.put(`/routes/${routeId}`, {
+        title: routeTitle.value,
+        description: routeDescription.value,
+        visitDate: visitDate.value,
+      })
+    }
+
+    // 🔷 3. 장소 저장
     for (const [index, place] of routePlaces.value.entries()) {
       if (place.attractionId) {
-        // 촬영지
         await authApi.post(`/routes/${routeId}/spots/${place.attractionId}`, {
-          note: place.note || '',
+          note: routeNotes.value[place.id] || '',
           visitOrder: index + 1,
         })
       } else {
@@ -467,26 +471,24 @@ const saveRoute = async () => {
       }
     }
 
-    alert('경로가 등록되었습니다.')
+    alert('경로가 저장되었습니다.')
 
-    // 저장 후 수정 모드 종료 → 보기 모드 유지
+    // 수정 모드 종료
     isEditMode.value = false
     hasUnsavedChanges.value = false
 
-    // 목록 갱신
+    // 목록 새로고침 및 다시 보기모드 진입
     await loadSavedRoutes()
 
-    // 새로 등록된 경로 ID를 기반으로 다시 보기 상태로 진입
-    const newId = response.data.data?.id
-    const saved = savedRoutes.value.find((r) => r.id === newId)
-    if (saved) {
-      viewRoute(saved)
+    const updatedRoute = savedRoutes.value.find((r) => r.id === routeId)
+    if (updatedRoute) {
+      viewRoute(updatedRoute)
     }
 
     emit('route-saved')
   } catch (err) {
-    console.error('경로 등록 실패:', err)
-    alert('등록에 실패했습니다.')
+    console.error('경로 저장 실패:', err)
+    alert('저장에 실패했습니다.')
   }
 }
 
